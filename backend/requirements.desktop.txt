@@ -1,0 +1,4 @@
+# AShareKit Desktop
+# 桌面模式纯 Python 标准库实现，零额外依赖
+# 需要 Python 3.10+
+# 打包需要：py -m pip install pyinstaller

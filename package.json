@@ -1,0 +1,35 @@
+{
+  "name": "a-share-kit",
+  "version": "0.2.0",
+  "private": true,
+  "description": "A-share historical data fetcher for Windows users",
+  "scripts": {
+    "dev:web": "vite",
+    "dev:desktop": "vite build && py backend/app.py",
+    "build:web": "vite build",
+    "start": "py backend/app.py --browser",
+    "start:dev": "py backend/app.py --dev",
+    "setup:python": "py -m pip install -r backend/requirements.txt",
+    "setup:desktop": "echo 桌面模式无需额外安装",
+    "setup:all": "npm run setup:python",
+    "package:win": "py scripts/package.py",
+    "package:installer": "py scripts/package.py --installer"
+  },
+  "dependencies": {
+    "antd": "^5.27.0",
+    "dayjs": "^1.11.13",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.30",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.1",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.41",
+    "tailwindcss": "^3.4.10",
+    "typescript": "^5.5.4",
+    "vite": "^5.4.2"
+  }
+}
