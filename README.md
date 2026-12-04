@@ -4,8 +4,6 @@ AShareKit 是一款面向 Windows 用户的 A 股历史行情下载工具。它�
 
 > 本项目仅供学习和技术交流使用，不构成任何投资建议。行情数据请以交易所及数据服务商正式信息为准。
 
-![AShareKit 主界面](docs/screenshot.png)
-
 ## 主要功能
 
 - 使用 **BaoStock** 获取 A 股行情。
