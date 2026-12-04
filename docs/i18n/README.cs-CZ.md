@@ -6,7 +6,7 @@ Nástroj pro Windows ke stahování historických dat trhu A-share.
 
 AShareKit používá BaoStock ke stahování denních a intradenních dat K-line. Nabízí samostatné protokoly úloh, pokračování a opakování, seznamy sledovaných akcií, vlastní data a export CSV.
 
-**[Stáhnout nejnovější verzi](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[Stáhnout nejnovější verzi](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## Hlavní funkce
 

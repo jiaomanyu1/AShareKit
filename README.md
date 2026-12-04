@@ -21,9 +21,10 @@ AShareKit 是一款面向 Windows 用户的 A 股历史行情下载工具。它�
 
 ## 下载与使用
 
-- [直接下载 Windows 单文件版 AShareKit.exe](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)
+- [下载 Windows 便携版 ZIP](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)
 - 支持 Windows 10 和 Windows 11 64 位系统。
-- 下载后直接双击 `AShareKit.exe`，无需解压或安装 Python 和 Node.js。
+- 下载后请先完整解压 ZIP，再双击解压目录中的 `AShareKit.exe`。
+- 不要直接在压缩包内运行；无需安装 Python 或 Node.js。
 
 ## 游戏
 

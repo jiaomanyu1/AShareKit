@@ -6,7 +6,7 @@ Un outil de bureau Windows pour télécharger l'historique des données du march
 
 AShareKit utilise BaoStock pour télécharger des données K-line quotidiennes et intrajournalières. Il comprend des journaux de tâches indépendants, la reprise et les nouvelles tentatives, des listes de suivi, des dates personnalisées et l'export CSV.
 
-**[Télécharger la dernière version](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[Télécharger la dernière version](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## Fonctions principales
 

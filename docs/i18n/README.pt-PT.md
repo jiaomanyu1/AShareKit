@@ -6,7 +6,7 @@ Uma ferramenta de ambiente de trabalho Windows para transferir o histórico de d
 
 O AShareKit utiliza o BaoStock para transferir dados K-line diários e intradiários. Inclui registos separados por tarefa, retoma e nova tentativa, listas de acompanhamento, datas personalizadas e exportação CSV.
 
-**[Transferir a versão mais recente](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[Transferir a versão mais recente](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## Principais funcionalidades
 

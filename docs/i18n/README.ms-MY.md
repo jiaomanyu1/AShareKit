@@ -6,7 +6,7 @@ Alat desktop Windows untuk memuat turun data sejarah pasaran A-share.
 
 AShareKit menggunakan BaoStock untuk memuat turun data K-line harian dan dalam hari. Ia menyediakan log tugasan berasingan, sambung dan cuba semula, senarai pantau, tarikh tersuai dan eksport CSV.
 
-**[Muat turun versi terkini](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[Muat turun versi terkini](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## Ciri utama
 

@@ -6,7 +6,7 @@ Un instrument desktop Windows pentru descărcarea datelor istorice ale pieței A
 
 AShareKit folosește BaoStock pentru a descărca date K-line zilnice și intrazilnice. Include jurnale separate pentru sarcini, reluare și reîncercare, liste de urmărire, date personalizate și export CSV.
 
-**[Descarcă cea mai recentă versiune](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[Descarcă cea mai recentă versiune](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## Funcții principale
 

@@ -6,7 +6,7 @@
 
 AShareKit ใช้ BaoStock ดาวน์โหลดข้อมูล K-line รายวันและระหว่างวัน พร้อมบันทึกงานแยกกัน การทำงานต่อและการลองใหม่ รายการเฝ้าดู วันที่กำหนดเอง และการส่งออก CSV
 
-**[ดาวน์โหลดเวอร์ชันล่าสุด](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[ดาวน์โหลดเวอร์ชันล่าสุด](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## คุณสมบัติหลัก
 

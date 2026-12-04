@@ -6,7 +6,7 @@ Windows asztali eszköz az A-share piac történeti adatainak letöltéséhez.
 
 Az AShareKit a BaoStock szolgáltatást használja napi és napon belüli K-line adatok letöltéséhez. Feladatnaplókat, folytatást és újrapróbálást, figyelőlistákat, egyéni dátumokat és CSV-exportot kínál.
 
-**[A legújabb verzió letöltése](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[A legújabb verzió letöltése](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## Fő funkciók
 

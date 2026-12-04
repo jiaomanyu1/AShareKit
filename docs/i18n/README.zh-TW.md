@@ -6,7 +6,7 @@
 
 AShareKit 使用 BaoStock 下載日線與分鐘線 K 線資料，提供獨立任務日誌、繼續與重試、自選股、自訂日期及 CSV 匯出。
 
-**[下載最新版本](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[下載最新版本](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## 主要功能
 

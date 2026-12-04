@@ -6,7 +6,7 @@ A-share piyasası geçmiş verilerini indirmek için bir Windows masaüstü arac
 
 AShareKit, günlük ve gün içi K-line verilerini indirmek için BaoStock kullanır. Bağımsız görev günlükleri, devam etme ve yeniden deneme, izleme listeleri, özel tarihler ve CSV dışa aktarma sunar.
 
-**[En son sürümü indir](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[En son sürümü indir](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## Temel özellikler
 

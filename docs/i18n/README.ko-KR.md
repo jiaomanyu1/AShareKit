@@ -6,7 +6,7 @@ A주 시장의 과거 데이터를 다운로드하는 Windows 데스크톱 도�
 
 AShareKit은 BaoStock을 사용하여 일봉 및 분봉 K-line 데이터를 다운로드합니다. 작업별 독립 로그, 작업 계속 및 재시도, 관심 종목, 사용자 지정 날짜, CSV 내보내기를 제공합니다.
 
-**[최신 버전 다운로드](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[최신 버전 다운로드](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## 주요 기능
 

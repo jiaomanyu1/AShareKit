@@ -6,7 +6,7 @@ A株市場の過去データをダウンロードするWindowsデスクトップ
 
 AShareKitはBaoStockを使用して日足および分足のK-lineデータをダウンロードします。タスクごとの独立ログ、再開と再試行、ウォッチリスト、日付のカスタマイズ、CSV出力に対応します。
 
-**[最新版をダウンロード](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[最新版をダウンロード](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## 主な機能
 

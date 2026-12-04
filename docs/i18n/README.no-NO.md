@@ -6,7 +6,7 @@ Et Windows-skrivebordsverktøy for nedlasting av historiske A-share-markedsdata.
 
 AShareKit bruker BaoStock til å laste ned daglige og intradag K-line-data. Det har separate oppgavelogger, fortsett og prøv på nytt, overvåkningslister, egendefinerte datoer og CSV-eksport.
 
-**[Last ned nyeste versjon](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[Last ned nyeste versjon](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## Hovedfunksjoner
 

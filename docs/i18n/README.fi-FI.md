@@ -6,7 +6,7 @@ Windows-työpöytätyökalu A-share-markkinan historiatietojen lataamiseen.
 
 AShareKit käyttää BaoStockia päivittäisten ja päivänsisäisten K-line-tietojen lataamiseen. Siinä on erilliset tehtävälokit, jatkaminen ja uudelleenyritys, seurantalistat, mukautetut päivämäärät ja CSV-vienti.
 
-**[Lataa uusin versio](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[Lataa uusin versio](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## Tärkeimmät ominaisuudet
 

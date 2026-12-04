@@ -6,7 +6,7 @@ Công cụ máy tính Windows để tải dữ liệu lịch sử thị trườn
 
 AShareKit sử dụng BaoStock để tải dữ liệu K-line hàng ngày và trong ngày. Công cụ có nhật ký riêng cho từng tác vụ, tiếp tục và thử lại, danh sách theo dõi, ngày tùy chỉnh và xuất CSV.
 
-**[Tải bản phát hành mới nhất](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[Tải bản phát hành mới nhất](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## Tính năng chính
 

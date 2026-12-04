@@ -67,7 +67,7 @@ def build_frontend():
     print("Frontend build completed")
 
 
-def build_exe(release_dir=RELEASE, onefile=True):
+def build_exe(release_dir=RELEASE, onefile=False):
     package_type = "single-file executable" if onefile else "portable directory"
     print(f">>> Packaging {package_type}...")
     release_dir.mkdir(parents=True, exist_ok=True)
@@ -176,9 +176,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="AShareKit packaging tool")
     parser.add_argument("--installer", action="store_true", help="also build the installer")
     parser.add_argument(
+        "--onefile",
+        action="store_true",
+        help="build a single-file executable instead of the default portable directory",
+    )
+    parser.add_argument(
         "--onedir",
         action="store_true",
-        help="build a portable directory instead of the default single-file executable",
+        help=argparse.SUPPRESS,
     )
     parser.add_argument(
         "--output-dir",
@@ -188,10 +193,12 @@ if __name__ == "__main__":
     release_dir = Path(args.output_dir).resolve() if args.output_dir else RELEASE
     if args.installer and release_dir != RELEASE:
         parser.error("--installer cannot be combined with --output-dir")
+    if args.installer and args.onefile:
+        parser.error("--installer cannot be combined with --onefile")
 
     check_deps()
     build_frontend()
-    build_exe(release_dir, onefile=not args.onedir and not args.installer)
+    build_exe(release_dir, onefile=args.onefile)
     if args.installer:
         build_installer()
     clean()

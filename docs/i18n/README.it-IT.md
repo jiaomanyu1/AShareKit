@@ -6,7 +6,7 @@ Uno strumento desktop Windows per scaricare lo storico dei dati del mercato A-sh
 
 AShareKit usa BaoStock per scaricare dati K-line giornalieri e intraday. Include log separati per ogni attività, ripresa e nuovi tentativi, watchlist, date personalizzate ed esportazione CSV.
 
-**[Scarica l'ultima versione](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[Scarica l'ultima versione](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## Funzioni principali
 

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outputDir = join(root, "docs", "i18n");
 const repository = "https://github.com/jiaomanyu1/AShareKit";
-const directExe = `${repository}/releases/latest/download/AShareKit.exe`;
+const portableZip = `${repository}/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip`;
 
 const locales = [
   {
@@ -721,7 +721,7 @@ ${locale.tagline}
 
 ${locale.description}
 
-**[${downloadLabel}](${directExe})** | **[${sourceLabel}](${repository})**
+**[${downloadLabel}](${portableZip})** | **[${sourceLabel}](${repository})**
 
 ## ${locale.featuresTitle}
 

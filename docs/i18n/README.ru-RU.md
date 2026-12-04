@@ -6,7 +6,7 @@
 
 AShareKit использует BaoStock для загрузки дневных и внутридневных данных K-line. Доступны отдельные журналы задач, продолжение и повторные попытки, списки наблюдения, произвольные даты и экспорт CSV.
 
-**[Скачать последнюю версию](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[Скачать последнюю версию](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## Основные функции
 

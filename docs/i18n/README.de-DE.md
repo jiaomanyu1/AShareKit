@@ -6,7 +6,7 @@ Ein Windows-Desktop-Tool zum Herunterladen historischer A-Aktien-Marktdaten.
 
 AShareKit lädt mit BaoStock tägliche und untertägige K-Linien-Daten herunter. Enthalten sind eigene Aufgabenprotokolle, Fortsetzen und erneutes Versuchen, Watchlists, benutzerdefinierte Daten und CSV-Export.
 
-**[Neueste Version herunterladen](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[Neueste Version herunterladen](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## Hauptfunktionen
 
