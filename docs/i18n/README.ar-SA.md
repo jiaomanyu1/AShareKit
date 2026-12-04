@@ -6,18 +6,13 @@
 
 يستخدم AShareKit مصدر BaoStock لتنزيل بيانات K-line اليومية وداخل اليوم. يوفر سجلات مستقلة لكل مهمة، واستئناف المهام وإعادة المحاولة، وقوائم المتابعة، والتواريخ المخصصة، وتصدير CSV.
 
-**[تنزيل أحدث إصدار](https://github.com/jiaomanyu1/AShareKit/releases/latest)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
+**[تنزيل أحدث إصدار](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit.exe)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## الميزات الرئيسية
 
 - مصدر بيانات BaoStock مع شموع K-line اليومية وشموع 5 و15 و30 و60 دقيقة.
 - سجل مستقل لكل مهمة، مع إمكانية الاستئناف وإعادة محاولة البيانات الفاشلة وإعادة التسمية والحذف.
 - قوائم متابعة ونطاقات تواريخ مخصصة وتصدير CSV بترميز UTF-8 BOM وواجهة بـ31 لغة.
-
-## بدء سريع
-
-1. افتح صفحة Releases ونزّل أحدث حزمة ZIP محمولة لنظام Windows.
-2. استخرج الملفات وشغّل AShareKit.exe. لا تحتاج إلى تثبيت Python أو Node.js.
 
 > لأغراض التعلم والبحث التقني فقط. هذا ليس نصيحة استثمارية؛ وتكون الأولوية للمعلومات الرسمية من البورصات ومزودي البيانات.
 

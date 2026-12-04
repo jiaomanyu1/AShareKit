@@ -5,7 +5,7 @@
 Double-click AShareKit-Build.exe to:
 1. Close the running AShareKit app and its old Edge/Chrome window.
 2. Build the latest frontend + PyInstaller package.
-3. Start release/AShareKit/AShareKit.exe.
+3. Start the latest single-file or portable-directory build.
 """
 
 import argparse
@@ -193,7 +193,8 @@ def build(root, python):
     if result.returncode != 0:
         log("Build failed")
         return False
-    exe = root / "release" / "AShareKit" / "AShareKit.exe"
+    single_exe = root / "release" / "AShareKit.exe"
+    exe = single_exe if single_exe.exists() else root / "release" / "AShareKit" / "AShareKit.exe"
     if not exe.exists():
         log(f"Build output not found: {exe}")
         return False
@@ -202,7 +203,8 @@ def build(root, python):
 
 
 def run_app(root):
-    exe = root / "release" / "AShareKit" / "AShareKit.exe"
+    single_exe = root / "release" / "AShareKit.exe"
+    exe = single_exe if single_exe.exists() else root / "release" / "AShareKit" / "AShareKit.exe"
     if not exe.exists():
         log(f"Packaged app not found: {exe}")
         return False

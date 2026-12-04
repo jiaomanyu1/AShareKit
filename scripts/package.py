@@ -67,21 +67,26 @@ def build_frontend():
     print("Frontend build completed")
 
 
-def build_exe(release_dir=RELEASE):
-    print(">>> Packaging executable...")
+def build_exe(release_dir=RELEASE, onefile=True):
+    package_type = "single-file executable" if onefile else "portable directory"
+    print(f">>> Packaging {package_type}...")
     release_dir.mkdir(parents=True, exist_ok=True)
-    # Clean up old onedir output
+    # Clean up previous outputs so stale files cannot be mistaken for a new build.
     old_dir = release_dir / "AShareKit"
     if old_dir.exists():
         shutil.rmtree(old_dir, ignore_errors=True)
+    old_exe = release_dir / "AShareKit.exe"
+    if old_exe.exists():
+        old_exe.unlink()
 
-    upx_dir = ensure_upx()
+    # UPX often triggers additional antivirus warnings for public one-file builds.
+    upx_dir = None if onefile else ensure_upx()
 
     cmd = [
         sys.executable, "-m", "PyInstaller",
         "--noconfirm",
         "--clean",
-        "--onedir",
+        "--onefile" if onefile else "--onedir",
         "--windowed",
         "--name", "AShareKit",
         "--distpath", str(release_dir),
@@ -109,9 +114,21 @@ def build_exe(release_dir=RELEASE):
         print("Packaging failed", file=sys.stderr)
         sys.exit(1)
 
-    app_dir = release_dir / "AShareKit"
-    exe_path = app_dir / "AShareKit.exe"
-    if exe_path.exists():
+    if onefile:
+        exe_path = release_dir / "AShareKit.exe"
+        if not exe_path.exists():
+            print("Single-file executable was not generated", file=sys.stderr)
+            sys.exit(1)
+        print(
+            f">>> Single-file package completed: {exe_path}  "
+            f"({exe_path.stat().st_size / 1024 / 1024:.1f} MB)"
+        )
+    else:
+        app_dir = release_dir / "AShareKit"
+        exe_path = app_dir / "AShareKit.exe"
+        if not exe_path.exists():
+            print("Portable directory executable was not generated", file=sys.stderr)
+            sys.exit(1)
         portable_readme = ROOT / "docs" / "PORTABLE_README.txt"
         if portable_readme.exists():
             shutil.copyfile(portable_readme, app_dir / "README.txt")
@@ -159,8 +176,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="AShareKit packaging tool")
     parser.add_argument("--installer", action="store_true", help="also build the installer")
     parser.add_argument(
+        "--onedir",
+        action="store_true",
+        help="build a portable directory instead of the default single-file executable",
+    )
+    parser.add_argument(
         "--output-dir",
-        help="write the portable directory build to this path instead of release/",
+        help="write the package to this path instead of release/",
     )
     args = parser.parse_args()
     release_dir = Path(args.output_dir).resolve() if args.output_dir else RELEASE
@@ -169,7 +191,7 @@ if __name__ == "__main__":
 
     check_deps()
     build_frontend()
-    build_exe(release_dir)
+    build_exe(release_dir, onefile=not args.onedir and not args.installer)
     if args.installer:
         build_installer()
     clean()

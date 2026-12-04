@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outputDir = join(root, "docs", "i18n");
 const repository = "https://github.com/jiaomanyu1/AShareKit";
-const releases = `${repository}/releases/latest`;
+const directExe = `${repository}/releases/latest/download/AShareKit.exe`;
 
 const locales = [
   {
@@ -710,7 +710,6 @@ function languageSwitcher(locale) {
 
 function renderLocale(locale) {
   const features = locale.features.map((item) => `- ${item}`).join("\n");
-  const quickStart = locale.quick.map((item, index) => `${index + 1}. ${item}`).join("\n");
   const downloadLabel = downloadLabels[locale.code] ?? "Download";
   const sourceLabel = locale.code === "en-US" ? "Source code" : "GitHub";
 
@@ -722,15 +721,11 @@ ${locale.tagline}
 
 ${locale.description}
 
-**[${downloadLabel}](${releases})** | **[${sourceLabel}](${repository})**
+**[${downloadLabel}](${directExe})** | **[${sourceLabel}](${repository})**
 
 ## ${locale.featuresTitle}
 
 ${features}
-
-## ${locale.quickTitle}
-
-${quickStart}
 
 > ${locale.disclaimer}
 
