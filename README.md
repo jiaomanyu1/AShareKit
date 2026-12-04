@@ -1,5 +1,7 @@
 # AShareKit
 
+[简体中文](README.md) | [English](docs/i18n/README.en-US.md) | [全部 31 种语言](docs/i18n/README.md)
+
 AShareKit 是一款面向 Windows 用户的 A 股历史行情下载工具。它提供桌面化界面，可批量下载日线或分钟线数据，并将结果统一导出为可被 Excel、量化工具或游戏读取的 CSV 文件。
 
 > 本项目仅供学习和技术交流使用，不构成任何投资建议。行情数据请以交易所及数据服务商正式信息为准。
@@ -126,12 +128,12 @@ backend/providers/   数据源接口及 BaoStock 实现
 backend/core/        数据模型与 CSV 写入
 public/              前端静态资源与桌面桥接
 scripts/             构建、打包和安装包脚本
-docs/                项目截图和文档资源
+docs/                项目文档和多语言介绍
 ```
 
 ## 国际化
 
-界面当前提供 31 种语言，包括简体中文、繁體中文、English、日本語、한국어、Deutsch、Français、Español、Português、Русский、العربية、Tiếng Việt、Bahasa Indonesia 等。语言文件位于 `src/i18n/`，新增文案时需要同步更新翻译表并执行构建检查。
+界面当前提供 31 种语言，包括简体中文、繁體中文、English、日本語、한국어、Deutsch、Français、Español、Português、Русский、العربية、Tiếng Việt、Bahasa Indonesia 等。语言文件位于 `src/i18n/`，新增文案时需要同步更新翻译表并执行构建检查。项目介绍提供 31 种语言版本，可从 [多语言介绍索引](docs/i18n/README.md) 进入。
 
 ## 已知限制
 
