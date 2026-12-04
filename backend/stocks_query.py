@@ -12,7 +12,7 @@ def parse_args(args: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="AShareKit stocks query")
     parser.add_argument("--provider", default="baostock")
     parser.add_argument("--category", default="all", help="all/mainboard/chinext/star")
-    parser.add_argument("--query", default="", help="匹配股票名称或代码（支持 600519 / sh.600519 等）")
+    parser.add_argument("--query", default="", help="match stock name or code (supports 600519 / sh.600519, etc.)")
     parser.add_argument("--page", type=int, default=1)
     parser.add_argument("--pageSize", type=int, default=20)
     return parser.parse_args(args)
@@ -24,7 +24,7 @@ def run(raw_args: list[str] | None = None) -> int:
         provider = get_provider(args.provider)
         ok, status = provider.health_check()
         if not ok:
-            raise RuntimeError(f"数据源不可用: {status}")
+            raise RuntimeError(f"Data source unavailable: {status}")
 
         stocks: list[dict[str, Any]] = provider.list_codes_with_name()
         stocks = [s for s in stocks if in_category(str(s.get("code", "")), args.category)]

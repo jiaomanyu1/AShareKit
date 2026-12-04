@@ -6,4 +6,4 @@ def get_provider(name: str) -> IDataProvider:
     key = name.strip().lower()
     if key == "baostock":
         return BaoStockProvider()
-    raise ValueError(f"不支持的数据源: {name}")
+    raise ValueError(f"Unsupported data source: {name}")

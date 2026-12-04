@@ -1,14 +1,44 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, Card, Checkbox, Modal, Progress, Radio, Select, Space, Tooltip, Typography, message } from "antd";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from "react";
+import CheckCircleOutlined from "@ant-design/icons/CheckCircleOutlined";
+import ApiOutlined from "@ant-design/icons/ApiOutlined";
+import DatabaseOutlined from "@ant-design/icons/DatabaseOutlined";
+import DownloadOutlined from "@ant-design/icons/DownloadOutlined";
+import FolderOpenOutlined from "@ant-design/icons/FolderOpenOutlined";
+import GlobalOutlined from "@ant-design/icons/GlobalOutlined";
+import HistoryOutlined from "@ant-design/icons/HistoryOutlined";
+import LinkOutlined from "@ant-design/icons/LinkOutlined";
+import PauseCircleOutlined from "@ant-design/icons/PauseCircleOutlined";
+import PlayCircleOutlined from "@ant-design/icons/PlayCircleOutlined";
+import SettingOutlined from "@ant-design/icons/SettingOutlined";
+import StopOutlined from "@ant-design/icons/StopOutlined";
+import Button from "antd/es/button";
+import Dropdown from "antd/es/dropdown";
+import message from "antd/es/message";
+import notification from "antd/es/notification";
+import Select from "antd/es/select";
 import dayjs from "dayjs";
-import type { BarType, DownloadPayload, DownloadStatus, TaskLogContext } from "./types/asharekit";
-import BaostockScheduleAlert from "./components/BaostockScheduleAlert";
-import DateDownloadSection from "./components/DateDownloadSection";
-import SettingsModal from "./components/SettingsModal";
-import SingleStockPicker from "./components/SingleStockPicker";
-import WatchlistConfigModal, { type WatchlistGroup } from "./components/WatchlistConfigModal";
+import type {
+  BarType,
+  DownloadPayload,
+  DownloadStatus,
+  NoDataDetail,
+  TaskLogContext
+} from "./types/asharekit";
+import type { WatchlistGroup } from "./components/WatchlistConfigModal";
+import ChoiceButtons from "./components/ChoiceButtons";
 import { useI18n } from "./i18n/I18nProvider";
+import { LOCALE_META } from "./i18n/localeMeta";
 import type { TranslateFn } from "./i18n/translate";
+import type { AppLocale } from "./i18n/types";
 import { isMinuteBarType } from "./utils/barType";
 import {
   checkSpecifiedDateDownloadAvailable,
@@ -23,13 +53,43 @@ import {
   type StallKind
 } from "./utils/downloadStall";
 
-const { Title, Text } = Typography;
+const DateDownloadSection = lazy(() => import("./components/DateDownloadSection"));
+const SettingsModal = lazy(() => import("./components/SettingsModal"));
+const SingleStockPicker = lazy(() => import("./components/SingleStockPicker"));
+const TaskManagerModal = lazy(() => import("./components/TaskManagerModal"));
+const WatchlistConfigModal = lazy(() => import("./components/WatchlistConfigModal"));
 
 const WATCHLIST_GROUPS_KEY = "asharekit.watchlist.groups";
 
 type DownloadScope = "group" | "single";
 
-const defaultGroups: WatchlistGroup[] = [{ id: "watchlist-1", name: "自选股", codes: [] }];
+function formatNoDataReason(t: TranslateFn, detail: NoDataDetail): string {
+  const reason = String(detail.reason || "").trim();
+  if (
+    /^Security was not listed on the end date or has been delisted$/i.test(reason)
+  ) {
+    return t("message.noDataReasonDelisted");
+  }
+
+  const singleDay = reason.match(
+    /^No .+ data for (\d{4}-\d{2}-\d{2}) \(possibly suspended or non-trading day\)$/i
+  );
+  if (singleDay) {
+    return t("message.noDataReasonSingle", { date: singleDay[1] });
+  }
+
+  const dateRange = reason.match(
+    /^No .+ data for (\d{4}-\d{2}-\d{2})~(\d{4}-\d{2}-\d{2}) \(possibly suspended or no trades\)$/i
+  );
+  if (dateRange) {
+    return t("message.noDataReasonRange", {
+      start: dateRange[1],
+      end: dateRange[2]
+    });
+  }
+
+  return reason;
+}
 
 function formatProgressLine(
   t: TranslateFn,
@@ -57,14 +117,16 @@ function formatProgressLine(
     chunks.push(
       t("progress.summary", { ok: status.ok, skip: status.skip, fail: status.fail })
     );
-    if (status.noDataDetails?.length) {
-      const brief = status.noDataDetails
+    const noDataDetails = status.noDataDetails ?? [];
+    if (noDataDetails.length) {
+      const brief = noDataDetails
         .slice(0, 3)
-        .map((d) => `${d.code}（${d.reason}）`)
-        .join("；");
+        .map((detail) => `${detail.code} (${formatNoDataReason(t, detail)})`)
+        .join(", ");
+      const noDataCount = status.noDataCount ?? noDataDetails.length;
       const more =
-        status.noDataDetails.length > 3
-          ? t("progress.noDataMore", { count: status.noDataDetails.length })
+        noDataCount > 3
+          ? t("progress.noDataMore", { count: noDataCount })
           : "";
       chunks.push(t("progress.noDataBrief", { brief, more }));
     }
@@ -73,7 +135,13 @@ function formatProgressLine(
 }
 
 function App() {
-  const { t } = useI18n();
+  const { locale, setLocale, t } = useI18n();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [stageScale, setStageScale] = useState(1);
+  const defaultGroups = useMemo<WatchlistGroup[]>(
+    () => [{ id: "watchlist-1", name: t("watchlist.defaultName"), codes: [] }],
+    [t]
+  );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [provider, setProvider] = useState("baostock");
   const [testResult, setTestResult] = useState<"idle" | "testing" | "ok" | "fail">("idle");
@@ -133,18 +201,41 @@ function App() {
   const lastDownloadPayloadRef = useRef<DownloadPayload | null>(null);
   const downloadAutoRetryCountRef = useRef(0);
   const stallRecoveryRef = useRef(false);
+  const [taskListOpen, setTaskListOpen] = useState(false);
 
   const [downloadTotal, setDownloadTotal] = useState(0);
   const [downloadTotalLoading, setDownloadTotalLoading] = useState(false);
   const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
   const [categoryCountsLoading, setCategoryCountsLoading] = useState(false);
 
+  useLayoutEffect(() => {
+    const updateScale = () => {
+      const stage = stageRef.current;
+      if (!stage) return;
+      const { width, height } = stage.getBoundingClientRect();
+      if (width <= 0 || height <= 0) return;
+      setStageScale(Math.min(width / 1280, height / 720));
+    };
+
+    updateScale();
+    const observer = new ResizeObserver(updateScale);
+    if (stageRef.current) observer.observe(stageRef.current);
+    return () => observer.disconnect();
+  }, []);
+
   const taskRunning = Boolean(status?.running || taskBusy);
 
   const providers = useMemo(
-    () => [
-      { value: "baostock", labelKey: "provider.baostock" as const }
-    ],
+    () => [{ value: "baostock", labelKey: "provider.baostock" as const }],
+    []
+  );
+
+  const languageItems = useMemo(
+    () =>
+      (Object.keys(LOCALE_META) as AppLocale[]).map((value) => ({
+        key: value,
+        label: LOCALE_META[value].label
+      })),
     []
   );
 
@@ -184,12 +275,12 @@ function App() {
         const label = t(item.labelKey);
         return {
           value: item.value,
-          label: count !== undefined ? `${label}（${count}）` : label
+          label: count !== undefined ? `${label} (${count})` : label
         };
       }),
       ...watchlistGroups.map((group) => ({ 
         value: `watchlist:${group.id}`, 
-        label: `${group.name}（${group.codes.length}）` 
+        label: `${group.name} (${group.codes.length})` 
       }))
     ],
     [watchlistGroups, baseCategoryOptions, t, categoryCounts]
@@ -208,24 +299,37 @@ function App() {
 
   const downloadAvailability = useMemo(() => {
     if (provider !== "baostock") {
-      return { available: true, reason: "" };
+      return { available: true };
     }
     return checkSpecifiedDateDownloadAvailable(barType, effectiveRange[0], effectiveRange[1], now);
   }, [provider, barType, effectiveRange, now]);
 
   const downloadButtonDisabled = taskRunning || (provider === "baostock" && !downloadAvailability.available);
 
-  const formatAvailabilityHint = (availability: typeof downloadAvailability) => {
-    if (availability.available) return "";
-    const extra = availability.nextAvailableAt
-      ? `（${formatCountdown(availability.nextAvailableAt, now)}）`
-      : "";
-    return `${availability.reason}${extra}`;
-  };
+  const formatAvailabilityReason = useCallback(
+    (availability: typeof downloadAvailability) => {
+      if (!availability.reasonKey) return "";
+      return t(availability.reasonKey, availability.reasonVars);
+    },
+    [t]
+  );
+
+  const formatAvailabilityHint = useCallback(
+    (availability: typeof downloadAvailability) => {
+      if (availability.available) return "";
+      const base = formatAvailabilityReason(availability);
+      const reason = t("baostock.rangeIncludesToday", { reason: base });
+      const extra = availability.nextAvailableAt
+        ? ` (${formatCountdown(availability.nextAvailableAt, now, t)})`
+        : "";
+      return `${reason}${extra}`;
+    },
+    [formatAvailabilityReason, now, t]
+  );
 
   const downloadDisabledHint = useMemo(
     () => formatAvailabilityHint(downloadAvailability),
-    [downloadAvailability, now]
+    [downloadAvailability, formatAvailabilityHint]
   );
 
   const selectedRangeIncludesToday = useMemo(
@@ -246,7 +350,7 @@ function App() {
     (s: DownloadStatus, id: string) => {
       if (!id || id !== activeTaskIdRef.current) return;
       if (!autoOpenFolder || !s.outDir || openedFolderForTaskRef.current === id) return;
-      if (!s.message.includes("任务完成")) return;
+      if (!s.finished) return;
       openedFolderForTaskRef.current = id;
       void window.asharekit.openFolder(s.outDir).then((res) => {
         if (res?.ok) message.success(t("message.downloadDoneOpen"));
@@ -260,10 +364,42 @@ function App() {
       if (!id || id !== activeTaskIdRef.current) return;
       if (s.running || !s.noDataDetails?.length || notifiedNoDataForTaskRef.current === id) return;
       notifiedNoDataForTaskRef.current = id;
-      const lines = s.noDataDetails.map((d) => `${d.code}：${d.reason}`).join("；");
-      message.warning({
-        content: t("message.noDataCsv", { count: s.noDataDetails.length, lines }),
-        duration: 12
+      const shown = s.noDataDetails.slice(0, 6);
+      const count = s.noDataCount ?? s.noDataDetails.length;
+      notification.warning({
+        message: t("message.noDataCsv", { count }),
+        description: (
+          <div className="no-data-notification">
+            <p>{t("message.noDataCsvIntro")}</p>
+            <ul className="no-data-notification-list">
+              {shown.map((detail) => (
+                <li key={detail.code}>
+                  <code>{detail.code}</code>
+                  <span>{formatNoDataReason(t, detail)}</span>
+                </li>
+              ))}
+            </ul>
+            {count > shown.length ? (
+              <p className="no-data-notification-more">
+                {t("message.noDataCsvMore", { count: count - shown.length })}
+              </p>
+            ) : null}
+            <div className="no-data-notification-causes">
+              <strong>{t("message.noDataCsvCausesTitle")}</strong>
+              <ul>
+                <li>{t("message.noDataCsvCauseSuspended")}</li>
+                <li>{t("message.noDataCsvCauseDelisted")}</li>
+                <li>{t("message.noDataCsvCauseNotUpdated")}</li>
+              </ul>
+            </div>
+            <p className="no-data-notification-advice">
+              {t("message.noDataCsvAdvice")}
+            </p>
+          </div>
+        ),
+        duration: 20,
+        placement: "topRight",
+        className: "no-data-notification-toast"
       });
     },
     [t]
@@ -273,16 +409,23 @@ function App() {
     (s: DownloadStatus, id: string) => {
       if (!id || id !== activeTaskIdRef.current) return;
       if (s.running || notifiedFailureForTaskRef.current === id) return;
-      const taskFailed = s.message.startsWith("任务失败");
+      const taskFailed = s.failed === true;
       const hasFailures = s.fail > 0 || taskFailed;
       if (!hasFailures) return;
       const reason = (s.failReason || s.message).trim();
       if (!reason) return;
       notifiedFailureForTaskRef.current = id;
-      Modal.error({
-        title: taskFailed ? t("message.taskFailedTitle") : t("message.downloadFailedTitle"),
-        content: reason,
-        width: 560
+      const title = taskFailed
+        ? t("message.taskFailedTitle")
+        : t("message.downloadFailedTitle");
+      message.error({
+        content: (
+          <div>
+            <div className="font-medium">{title}</div>
+            <div className="mt-1 text-sm">{reason}</div>
+          </div>
+        ),
+        duration: 8
       });
     },
     [t]
@@ -307,9 +450,10 @@ function App() {
 
   const pollStatus = useCallback(async (activeId?: string) => {
     const id = activeId || taskId;
-    if (!id) return;
+    if (!id || id !== activeTaskIdRef.current) return;
     const s = await window.asharekit.getStatus(id);
-    if (!s) {
+    if (id !== activeTaskIdRef.current) return;
+    if (!s || !("running" in s)) {
       waitTicksRef.current += 1;
       setProgressText(formatProgressLine(t, null, id, waitTicksRef.current));
       return;
@@ -327,6 +471,7 @@ function App() {
       tryNotifyFailure(s, id);
       tryNotifyNoData(s, id);
       tryOpenCompletedFolder(s, id);
+      if (activeTaskIdRef.current === id) setTaskId("");
     }
   }, [taskId, touchProgressFingerprint, tryOpenCompletedFolder, tryNotifyNoData, tryNotifyFailure, t]);
 
@@ -338,7 +483,7 @@ function App() {
     void pollStatus();
     const timer = window.setInterval(() => {
       void pollStatus();
-    }, 400);
+    }, 1000);
     return () => window.clearInterval(timer);
   }, [taskId, pollStatus]);
 
@@ -351,26 +496,15 @@ function App() {
     setCategoryCountsLoading(true);
 
     const fetchCategoryCounts = async () => {
-      const counts: Record<string, number> = {};
-      for (const cat of baseCategoryOptions) {
-        try {
-          const res = await window.asharekit.listStocks({
-            provider,
-            category: cat.value,
-            query: "",
-            page: 1,
-            pageSize: 1
-          });
-          if (!cancelled && res?.ok) {
-            counts[cat.value] = res.total ?? 0;
-          }
-        } catch {
-          // 忽略单个分类的错误
+      try {
+        const res = await window.asharekit.listCategoryCounts({ provider });
+        if (!cancelled) {
+          setCategoryCounts(res?.counts ?? {});
         }
-      }
-      if (!cancelled) {
-        setCategoryCounts(counts);
-        setCategoryCountsLoading(false);
+      } catch {
+        if (!cancelled) setCategoryCounts({});
+      } finally {
+        if (!cancelled) setCategoryCountsLoading(false);
       }
     };
 
@@ -379,7 +513,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [provider, baseCategoryOptions]);
+  }, [provider]);
 
   useEffect(() => {
     let cancelled = false;
@@ -420,6 +554,16 @@ function App() {
       setDownloadTotalLoading(false);
       return;
     }
+    if (categoryCounts[category] !== undefined) {
+      setDownloadTotal(categoryCounts[category]);
+      setDownloadTotalLoading(false);
+      return;
+    }
+    if (categoryCountsLoading) {
+      setDownloadTotal(0);
+      setDownloadTotalLoading(false);
+      return;
+    }
 
     let cancelled = false;
     setDownloadTotalLoading(true);
@@ -448,7 +592,15 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [category, provider, selectedWatchlistCodes.length, downloadScope, singleStockCode]);
+  }, [
+    category,
+    categoryCounts,
+    categoryCountsLoading,
+    provider,
+    selectedWatchlistCodes.length,
+    downloadScope,
+    singleStockCode
+  ]);
 
   const resolveGroupName = () => {
     if (downloadScope === "single") {
@@ -494,12 +646,17 @@ function App() {
           }
         : {})
     };
+    const codeNameMap: Record<string, string> = {};
+    if (isSingle && singleStockCode) {
+      codeNameMap[singleStockCode] = singleStockName || singleStockCode;
+    }
     return {
       ...payload,
-      category: isSingle || isWatchlist ? "custom" : category,
-      customCodes: resolveCustomCodes(),
-      groupName: resolveGroupName(),
-      stockCount: downloadTotal,
+      category: payload.customCodes?.length || isSingle || isWatchlist ? "custom" : category,
+      customCodes: payload.customCodes?.length ? payload.customCodes : resolveCustomCodes(),
+      codeNameMap,
+      groupName: payload.customCodes?.length ? "log-retry" : resolveGroupName(),
+      stockCount: payload.customCodes?.length || downloadTotal,
       barType,
       startDate: payload.startDate ?? effectiveRange[0],
       endDate: payload.endDate ?? effectiveRange[1],
@@ -509,12 +666,16 @@ function App() {
 
   const executeDownload = useCallback(
     async (payload: DownloadPayload, options?: { autoRetry?: boolean }) => {
-      if (downloadScope === "single") {
+      if (downloadScope === "single" && !payload.customCodes?.length) {
         if (!singleStockCode) {
           message.warning(t("message.pickStock"));
           return;
         }
-      } else if (category.startsWith("watchlist:") && selectedWatchlistCodes.length === 0) {
+      } else if (
+        !payload.customCodes?.length &&
+        category.startsWith("watchlist:") &&
+        selectedWatchlistCodes.length === 0
+      ) {
         message.warning(t("message.watchlistEmpty"));
         return;
       }
@@ -528,7 +689,7 @@ function App() {
         const availability = checkSpecifiedDateDownloadAvailable(barType, start, end, now);
         if (!availability.available) {
           const hint = formatAvailabilityHint(availability);
-          message.warning(hint || availability.reason, 8);
+          message.warning(hint || formatAvailabilityReason(availability), 8);
           return;
         }
       }
@@ -602,6 +763,7 @@ function App() {
       downloadTotal,
       effectiveRange,
       formatAvailabilityHint,
+      formatAvailabilityReason,
       now,
       pollStatus,
       provider,
@@ -656,17 +818,18 @@ function App() {
       setLoading(false);
       setProgressText(t("message.downloadStallGiveUp"));
       const providerLabel = selectedProvider ? t(selectedProvider.labelKey) : provider;
-      const altProvider =
-        provider === "baostock"
-          ? t("provider.akshare")
-          : t("provider.baostock");
-      Modal.warning({
-        title: t("message.downloadStallFailedTitle"),
-        content: t("message.downloadStallFailedBody", {
-          provider: providerLabel,
-          alt: altProvider
-        }),
-        width: 520
+      message.warning({
+        content: (
+          <div>
+            <div className="font-medium">{t("message.downloadStallFailedTitle")}</div>
+            <div className="mt-1 text-sm">
+              {t("message.downloadStallFailedBody", {
+                provider: providerLabel
+              })}
+            </div>
+          </div>
+        ),
+        duration: 8
       });
       stallRecoveryRef.current = false;
     },
@@ -701,48 +864,148 @@ function App() {
 
   const runTask = (payload: DownloadPayload) => executeDownload(payload);
 
-  return (
-    <div className="paper-overlay min-h-screen px-6 py-10 md:px-10">
-      <main className="mx-auto max-w-5xl">
-        <section className="mb-8 border-b border-border pb-8">
-          <div className="mb-6 flex items-center gap-4">
-            <span className="h-px flex-1 bg-border" />
-            <span className="section-label">{t("app.brand")}</span>
-            <span className="h-px flex-1 bg-border" />
-          </div>
-          <div>
-            <Title className="!mb-2 !font-serifDisplay !text-5xl !font-medium !tracking-[-0.02em]">
-              {t("app.title")}
-            </Title>
-            <Text className="!text-base !leading-8 !text-muted-foreground">{t("app.subtitle")}</Text>
-          </div>
-        </section>
+  const handleTaskStarted = useCallback(
+    async (result: { taskId: string; outDir?: string; count?: number }) => {
+      setLoading(true);
+      setTaskBusy(true);
+      setStatus(null);
+      activeTaskIdRef.current = result.taskId;
+      setTaskId(result.taskId);
+      waitTicksRef.current = 0;
+      resetStallWatch();
+      notifiedFailureForTaskRef.current = "";
+      notifiedNoDataForTaskRef.current = "";
+      openedFolderForTaskRef.current = "";
+      if (result.outDir) setLastOutDir(result.outDir);
+      setProgressText(formatProgressLine(t, null, result.taskId, 0));
+      await pollStatus(result.taskId);
+    },
+    [pollStatus, resetStallWatch, t]
+  );
 
-        <section className="grid gap-6 md:grid-cols-[1.3fr_0.7fr]">
-          <Card className="rounded-lg border border-border shadow-serifSm">
-            <Space direction="vertical" size={16} className="w-full">
+  const progressPercent = status?.total ? status.percent : 0;
+  const progressFailed = Boolean(
+    status && !status.running && (status.fail > 0 || status.failed)
+  );
+
+  return (
+    <div className="app-stage" ref={stageRef}>
+      <div
+        className="app-frame paper-overlay"
+        style={{ transform: `scale(${stageScale})` }}
+      >
+        <header className="app-header">
+          <div className="brand-lockup">
+            <div className="brand-mark" aria-hidden="true">
+              A
+            </div>
+            <div className="brand-copy">
+              <div className="brand-line">
+                <span className="brand-name">{t("app.brand")}</span>
+                <span className="brand-separator">/</span>
+                <span>{t("app.title")}</span>
+              </div>
+              <div className="brand-subtitle">{t("app.learningOnly")}</div>
+            </div>
+          </div>
+          <div className="header-actions">
+            <div className={`provider-pill ${testResult === "fail" ? "is-error" : ""}`}>
+              <span className="provider-pill-dot" />
+              {selectedProvider ? t(selectedProvider.labelKey) : provider}
+            </div>
+            <Button
+              icon={<LinkOutlined />}
+              className="header-game"
+              aria-label={t("app.gamePage")}
+              onClick={() => {
+                void window.asharekit
+                  .openGamePage()
+                  .then((res) => {
+                    if (!res.ok) {
+                      message.error(res.message || t("app.gamePageOpenFailed"));
+                    }
+                  })
+                  .catch((err: unknown) => {
+                    message.error(
+                      err instanceof Error
+                        ? err.message
+                        : t("app.gamePageOpenFailed")
+                    );
+                  });
+              }}
+            >
+              {t("app.gamePage")}
+            </Button>
+            <Dropdown
+              trigger={["click"]}
+              placement="bottomRight"
+              menu={{
+                items: languageItems,
+                selectedKeys: [locale],
+                style: { maxHeight: 360, overflowY: "auto" },
+                onClick: ({ key }) => {
+                  void setLocale(key as AppLocale);
+                }
+              }}
+            >
+              <Button
+                icon={<GlobalOutlined />}
+                className="header-language"
+                aria-label={t("settings.language")}
+              >
+                {LOCALE_META[locale].label}
+              </Button>
+            </Dropdown>
+            <Button
+              icon={<SettingOutlined />}
+              className="header-settings"
+              onClick={() => setSettingsOpen(true)}
+            >
+              {t("common.settings")}
+            </Button>
+          </div>
+        </header>
+
+        <main className="workspace">
+          <section className="work-pane config-pane">
+            <div className="pane-heading">
+              <span className="pane-step">01</span>
               <div>
-                <div className="section-label mb-2">{t("provider.section")}</div>
-                <div className="flex gap-2">
+                <div className="pane-title">{t("layout.config")}</div>
+                <div className="pane-subtitle">{t("layout.configHint")}</div>
+              </div>
+            </div>
+
+            <div className="pane-content">
+              <div className="form-block">
+                <div className="field-label">{t("provider.section")}</div>
+                <div className="provider-row">
                   <Select
                     value={provider}
-                    className="flex-1"
+                    onChange={(value) => {
+                      setProvider(value);
+                      setTestResult("idle");
+                    }}
+                    aria-label={t("provider.section")}
+                    className="provider-select"
                     size="large"
-                    onChange={(value) => { setProvider(value); setTestResult("idle"); }}
                     options={providers.map((item) => ({
                       value: item.value,
-                      label: `${t(item.labelKey)} · ${t("common.available")}`
+                      label: (
+                        <span className="provider-option-label">
+                          <DatabaseOutlined />
+                          <span>{`${t(item.labelKey)} · ${t("common.available")}`}</span>
+                        </span>
+                      )
                     }))}
                   />
                   <Button
+                    className="connection-button"
                     size="large"
+                    icon={<ApiOutlined />}
                     loading={testResult === "testing"}
                     danger={testResult === "fail"}
                     type={testResult === "ok" ? "primary" : "default"}
-                    icon={
-                      testResult === "ok" ? <span style={{ color: "#52c41a" }}>✓</span>
-                    : testResult === "fail" ? <span>✗</span>
-                    : null}
                     onClick={async () => {
                       setTestResult("testing");
                       try {
@@ -756,49 +1019,68 @@ function App() {
                       }
                     }}
                   >
-                    {testResult === "ok" ? "已连接" : testResult === "fail" ? "连接失败" : t("provider.test")}
+                    {testResult === "ok"
+                      ? t("provider.testResultOk")
+                      : testResult === "fail"
+                        ? t("provider.testResultFail")
+                        : t("provider.test")}
                   </Button>
                 </div>
               </div>
 
-              <DateDownloadSection
-                mode={dateMode}
-                onModeChange={setDateMode}
-                singleDate={singleDate}
-                onSingleDateChange={setSingleDate}
-                rangeStart={rangeStart}
-                rangeEnd={rangeEnd}
-                onRangeStartChange={setRangeStart}
-                onRangeEndChange={setRangeEnd}
-                barType={barType}
-                adjustQuickPickForTodayAvailability={provider === "baostock"}
-              />
-
-              <div>
-                <div className="section-label mb-2">{t("barType.section")}</div>
-                <Select
-                  value={barType}
-                  className="w-full"
-                  size="large"
-                  onChange={(value) => setBarType(value)}
-                  options={barTypeOptions}
+              <Suspense
+                fallback={
+                  <div className="form-block form-loading" aria-busy="true">
+                    {t("common.loading")}
+                  </div>
+                }
+              >
+                <DateDownloadSection
+                  mode={dateMode}
+                  onModeChange={setDateMode}
+                  singleDate={singleDate}
+                  onSingleDateChange={setSingleDate}
+                  rangeStart={rangeStart}
+                  rangeEnd={rangeEnd}
+                  onRangeStartChange={setRangeStart}
+                  onRangeEndChange={setRangeEnd}
+                  barType={barType}
+                  adjustQuickPickForTodayAvailability={provider === "baostock"}
+                  now={now}
                 />
+              </Suspense>
+
+              <div className="config-split">
+                <div className="form-block">
+                  <div className="field-label">{t("barType.section")}</div>
+                  <ChoiceButtons<BarType>
+                    className="choice-buttons--compact"
+                    value={barType}
+                    onChange={setBarType}
+                    ariaLabel={t("barType.section")}
+                    options={barTypeOptions.map((option) => ({
+                      value: option.value,
+                      label: option.label
+                    }))}
+                  />
+                </div>
+                <div className="form-block">
+                  <div className="field-label">{t("scope.section")}</div>
+                  <ChoiceButtons<DownloadScope>
+                    className="choice-buttons--compact"
+                    value={downloadScope}
+                    onChange={setDownloadScope}
+                    ariaLabel={t("scope.section")}
+                    options={[
+                      { label: t("scope.group"), value: "group" },
+                      { label: t("scope.single"), value: "single" }
+                    ]}
+                  />
+                </div>
               </div>
 
-              <div>
-                <div className="section-label mb-2">{t("scope.section")}</div>
-                <Radio.Group
-                  value={downloadScope}
-                  onChange={(e) => setDownloadScope(e.target.value as DownloadScope)}
-                  optionType="button"
-                  buttonStyle="solid"
-                  className="mb-3"
-                  options={[
-                    { label: t("scope.group"), value: "group" },
-                    { label: t("scope.single"), value: "single" }
-                  ]}
-                />
-                {downloadScope === "single" ? (
+              {downloadScope === "single" ? (
+                <Suspense fallback={null}>
                   <SingleStockPicker
                     provider={provider}
                     value={singleStockCode}
@@ -808,83 +1090,148 @@ function App() {
                       setSingleStockName(name);
                     }}
                   />
-                ) : (
-                  <div>
-                    <div className="section-label mb-2">{t("scope.categorySection")}</div>
-                    <Select
-                      value={category}
-                      className="w-full"
-                      size="large"
-                      onChange={(value) => setCategory(value)}
-                      options={categoryOptions}
-                    />
-                  </div>
-                )}
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Tooltip
-                  title={downloadButtonDisabled && downloadDisabledHint ? downloadDisabledHint : undefined}
-                >
-                  <span className="inline-block w-full sm:col-span-2">
+                </Suspense>
+              ) : (
+                <div className="form-block">
+                  <div className="field-title-row category-title-row">
+                    <div className="field-label">{t("scope.categorySection")}</div>
                     <Button
-                      type="primary"
-                      size="large"
-                      loading={loading}
-                      className="min-h-[44px] w-full tracking-[0.05em]"
-                      disabled={downloadButtonDisabled || (loading && !status?.paused)}
-                      onClick={() =>
-                        runTask({
-                          provider,
-                          startDate: effectiveRange[0],
-                          endDate: effectiveRange[1]
-                        })
-                      }
+                      className="watchlist-button watchlist-button--inline"
+                      type="default"
+                      icon={<HistoryOutlined />}
+                      onClick={() => setWatchlistModalOpen(true)}
                     >
-                      {t("download.start")}
+                      {t("download.watchlistConfig")}
                     </Button>
-                  </span>
-                </Tooltip>
-                {provider === "baostock" && selectedRangeIncludesToday && (
-                  <Text
-                    type={downloadAvailability.available ? "secondary" : "warning"}
-                    className="sm:col-span-2 text-xs"
-                  >
-                    {downloadAvailability.available
-                      ? t("download.todayAvailable", {
-                          reason: downloadAvailability.reason || ""
-                        })
-                      : downloadDisabledHint || t("download.includesTodayWait")}
-                  </Text>
-                )}
+                  </div>
+                  <ChoiceButtons<string>
+                    className="choice-buttons--wrap"
+                    value={category}
+                    onChange={setCategory}
+                    ariaLabel={t("scope.categorySection")}
+                    options={categoryOptions.map((option) => ({
+                      value: option.value,
+                      label: option.label
+                    }))}
+                  />
+                </div>
+              )}
+            </div>
+          </section>
+
+          <section className="work-pane launch-pane">
+            <div className="pane-heading">
+              <span className="pane-step">02</span>
+              <div>
+                <div className="pane-title">{t("layout.launch")}</div>
+                <div className="pane-subtitle">{t("layout.launchHint")}</div>
+              </div>
+            </div>
+
+            <div className="launch-summary">
+              <div className="stock-count">
+                <span className="stock-count-label">{t("download.countSection")}</span>
+                <strong>
+                  {downloadTotalLoading ? t("common.calculating") : downloadTotal.toLocaleString()}
+                </strong>
+              </div>
+              <div className="summary-list">
+                <div className="summary-row">
+                  <span>{t("layout.source")}</span>
+                  <strong>{selectedProvider ? t(selectedProvider.labelKey) : provider}</strong>
+                </div>
+                <div className="summary-row">
+                  <span>{t("layout.date")}</span>
+                  <strong>
+                    {effectiveRange[0] === effectiveRange[1]
+                      ? effectiveRange[0]
+                      : `${effectiveRange[0]} → ${effectiveRange[1]}`}
+                  </strong>
+                </div>
+                <div className="summary-row">
+                  <span>{t("layout.selection")}</span>
+                  <strong>
+                    {downloadScope === "single"
+                      ? singleStockName || singleStockCode || t("common.notSet")
+                      : categoryLabel}
+                  </strong>
+                </div>
+              </div>
+              {downloadScope === "group" && category.startsWith("watchlist:") ? (
+                <div className="summary-note">
+                  {t("download.groupStockCount", { count: selectedWatchlistCodes.length })}
+                </div>
+              ) : downloadScope === "single" && singleStockCode ? (
+                <div className="summary-note">
+                  {t("download.singleMode", { name: singleStockName || singleStockCode })}
+                </div>
+              ) : (
+                <div className="summary-note">{t("download.slowAdvice")}</div>
+              )}
+            </div>
+
+            <div className="launch-actions">
+              <span
+                className="block w-full"
+                title={downloadButtonDisabled && downloadDisabledHint ? downloadDisabledHint : undefined}
+              >
                 <Button
+                  type="primary"
                   size="large"
-                  disabled={loading}
-                  onClick={() => {
-                    if (lastOutDir) {
-                      void window.asharekit.openFolder(lastOutDir);
-                      return;
-                    }
-                    void window.asharekit.openDataDir();
-                  }}
+                  loading={loading}
+                  icon={<DownloadOutlined />}
+                  className="primary-download-button"
+                  disabled={downloadButtonDisabled || (loading && !status?.paused)}
+                  onClick={() =>
+                    runTask({
+                      provider,
+                      startDate: effectiveRange[0],
+                      endDate: effectiveRange[1]
+                    })
+                  }
                 >
-                  {lastOutDir ? t("download.openLastFolder") : t("download.openDataRoot")}
+                  {t("download.start")}
                 </Button>
+              </span>
+              {provider === "baostock" && selectedRangeIncludesToday ? (
+                <div className={`availability-note ${downloadAvailability.available ? "" : "is-warning"}`}>
+                  {downloadAvailability.available
+                    ? t("download.todayAvailable", {
+                        reason: formatAvailabilityReason(downloadAvailability)
+                      })
+                    : downloadDisabledHint || t("download.includesTodayWait")}
+                </div>
+              ) : null}
+              <Button
+                size="large"
+                icon={<FolderOpenOutlined />}
+                disabled={loading}
+                onClick={() => {
+                  if (lastOutDir) {
+                    void window.asharekit.openFolder(lastOutDir);
+                    return;
+                  }
+                  void window.asharekit.openDataDir();
+                }}
+              >
+                {lastOutDir ? t("download.openLastFolder") : t("download.openDataRoot")}
+              </Button>
+              <div className="task-control-grid">
                 <Button
-                  size="large"
-                  disabled={!status?.running || !!status?.paused}
+                  icon={<PauseCircleOutlined />}
+                  disabled={!taskRunning || !status?.running || !!status?.paused}
                   onClick={async () => {
-                    await window.asharekit.pauseTask(taskId);
+                    await window.asharekit.pauseTask(taskId || activeTaskIdRef.current);
                     message.info(t("message.paused"));
                   }}
                 >
                   {t("download.pause")}
                 </Button>
                 <Button
-                  size="large"
+                  icon={<PlayCircleOutlined />}
                   disabled={!status?.paused}
                   onClick={async () => {
-                    await window.asharekit.resumeTask(taskId);
+                    await window.asharekit.resumeTask(taskId || activeTaskIdRef.current);
                     message.success(t("message.resumed"));
                   }}
                 >
@@ -892,90 +1239,59 @@ function App() {
                 </Button>
                 <Button
                   danger
-                  size="large"
-                  disabled={!status?.running}
+                  icon={<StopOutlined />}
+                  disabled={!taskRunning || !(taskId || activeTaskIdRef.current)}
                   onClick={async () => {
-                    await window.asharekit.stopTask(taskId);
-                    message.warning(t("message.stopped"));
+                    const currentTaskId = taskId || activeTaskIdRef.current;
+                    if (!currentTaskId) return;
+                    const result = await window.asharekit.stopTask(currentTaskId);
+                    await pollStatus(currentTaskId);
+                    message.warning(
+                      result.resumable
+                        ? t("message.stoppedResumable")
+                        : t("message.stopped")
+                    );
                   }}
                 >
                   {t("download.stop")}
                 </Button>
               </div>
+            </div>
 
-              <div className="rounded-lg border border-border bg-muted p-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <div className="section-label mb-2">{t("download.countSection")}</div>
-                    <Text type="secondary">
-                      {downloadTotalLoading
-                        ? t("common.calculating")
-                        : t("download.stockCount", { count: downloadTotal })}
-                    </Text>
-                    <Text type="secondary" className="mt-2 block break-all">
-                      {t("download.dataRoot", { path: dataDir || defaultDataDir || t("common.notSet") })}
-                    </Text>
-                    {lastOutDir ? (
-                      <Text type="secondary" className="mt-1 block break-all">
-                        {t("download.lastOutput", { path: lastOutDir })}
-                      </Text>
-                    ) : null}
-                  </div>
-                  <Space direction="vertical" size={8} className="shrink-0">
-                    <Button onClick={() => setWatchlistModalOpen(true)}>
-                      {t("download.watchlistConfig")}
-                    </Button>
-                    <Button onClick={() => setSettingsOpen(true)}>
-                      {t("common.settings")}
-                    </Button>
-                  </Space>
-                </div>
+          </section>
 
-                {downloadScope === "group" && category.startsWith("watchlist:") && (
-                  <Text type="secondary" className="mt-2 block">
-                    {t("download.groupStockCount", { count: selectedWatchlistCodes.length })}
-                  </Text>
-                )}
-                {downloadScope === "single" && singleStockCode && (
-                  <Text type="secondary" className="mt-2 block">
-                    {t("download.singleMode", { name: singleStockName || singleStockCode })}
-                  </Text>
-                )}
+          <section className="work-pane status-pane">
+            <div className="pane-heading">
+              <span className="pane-step">03</span>
+              <div>
+                <div className="pane-title">{t("layout.status")}</div>
+                <div className="pane-subtitle">{t("layout.statusHint")}</div>
               </div>
+            </div>
 
-            </Space>
-          </Card>
-
-          <Card className="rounded-lg border border-border bg-card shadow-serifSm">
-            <Space direction="vertical" className="w-full" size={14}>
-              <div className="section-label">{t("task.section")}</div>
-              <Progress
-                percent={
-                  status?.total
-                    ? status.percent
-                    : taskRunning
-                      ? Math.min(12, 4 + waitTicksRef.current)
-                      : 0
-                }
-                showInfo
-                status={
-                  status?.running || taskBusy
-                    ? "active"
-                    : status && !status.running && status.fail > 0
-                      ? "exception"
-                      : "normal"
-                }
-              />
-              <div
-                className={`rounded-md border px-3 py-2 text-sm ${
-                  status && !status.running && status.fail > 0
-                    ? "border-amber-200 bg-amber-50"
-                    : "border-blue-200 bg-blue-50"
-                }`}
-              >
+            <div className="progress-block">
+              <div className="progress-heading">
+                <strong>{Math.round(progressPercent)}%</strong>
+                <span className={`status-badge ${progressFailed ? "is-error" : taskRunning ? "is-live" : ""}`}>
+                  {taskRunning
+                    ? status?.paused
+                      ? t("task.phasePaused")
+                      : t("task.phaseRunning")
+                    : status?.total
+                      ? t("task.phaseDone")
+                      : t("layout.ready")}
+                </span>
+              </div>
+              <div className="progress-track">
+                <div
+                  className={`progress-fill ${progressFailed ? "is-error" : ""}`}
+                  style={{ width: `${Math.min(100, Math.max(0, progressPercent))}%` }}
+                />
+              </div>
+              <div className={`progress-message ${progressFailed ? "is-error" : ""}`}>
                 <div>{progressText}</div>
                 {status?.total ? (
-                  <Text type="secondary" className="mt-1 block text-xs">
+                  <span>
                     {t("task.phase", {
                       phase: status.running
                         ? status.paused
@@ -984,88 +1300,148 @@ function App() {
                         : t("task.phaseDone"),
                       dir: status.outDir || lastOutDir || t("task.folderCreating")
                     })}
-                  </Text>
+                  </span>
                 ) : taskRunning ? (
-                  <Text type="secondary" className="mt-1 block text-xs">
-                    {t("task.waitingProgress")}
-                  </Text>
+                  <span>{t("task.waitingProgress")}</span>
                 ) : null}
               </div>
-              <Text>
-                {t("task.processed", { done: status?.processed ?? 0, total: status?.total ?? 0 })}
-              </Text>
-              <Text>
-                {t("task.result", {
-                  ok: status?.ok ?? 0,
-                  skip: status?.skip ?? 0,
-                  fail: status?.fail ?? 0
-                })}
-              </Text>
-              {!status?.running && status?.noDataDetails?.length ? (
-                <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-                  <div className="font-medium">{t("task.noDataTitle")}</div>
-                  <ul className="mb-0 mt-1 list-disc pl-4">
-                    {status.noDataDetails.map((d) => (
-                      <li key={d.code}>
-                        {d.code}：{d.reason}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              <Checkbox
-                checked={autoOpenFolder}
-                onChange={(e) => {
-                  const next = e.target.checked;
-                  setAutoOpenFolder(next);
-                  void window.asharekit.saveSettings({ autoOpenFolder: next });
-                }}
-              >
-                {t("task.autoOpen")}
-              </Checkbox>
-              <Button
-                className="w-full"
-                onClick={async () => {
-                  const logPath = await window.asharekit.exportLog();
-                  message.success(t("message.logExported", { path: logPath }));
-                }}
-              >
-                {t("task.exportLog")}
-              </Button>
-              <Text type="secondary">
-                {t("task.currentProvider", {
-                  name: selectedProvider ? t(selectedProvider.labelKey) : provider
-                })}
-              </Text>
-              {provider === "baostock" && <BaostockScheduleAlert />}
-            </Space>
-          </Card>
-        </section>
-      </main>
+            </div>
 
-      <SettingsModal
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        dataDir={dataDir}
-        defaultDataDir={defaultDataDir}
-        dataDirIsDefault={dataDirIsDefault}
-        autoOpenFolder={autoOpenFolder}
-        onAutoOpenFolderChange={setAutoOpenFolder}
-        onDataDirChange={(dir, isDefault) => {
-          setDataDir(dir);
-          setDataDirIsDefault(isDefault);
-        }}
-      />
+            <div className="metric-grid">
+              <div className="metric">
+                <span>{t("task.processedShort")}</span>
+                <strong>
+                  {status?.processed ?? 0}
+                  <small> / {status?.total ?? 0}</small>
+                </strong>
+              </div>
+              <div className="metric">
+                <span>{t("task.okShort")}</span>
+                <strong>{status?.ok ?? 0}</strong>
+              </div>
+              <div className="metric">
+                <span>{t("task.skipShort")}</span>
+                <strong>{status?.skip ?? 0}</strong>
+              </div>
+              <div className="metric is-fail">
+                <span>{t("task.failShort")}</span>
+                <strong>{status?.fail ?? 0}</strong>
+              </div>
+            </div>
 
-      <WatchlistConfigModal
-        open={watchlistModalOpen}
-        onClose={() => setWatchlistModalOpen(false)}
-        provider={provider}
-        groups={watchlistGroups}
-        setGroups={setWatchlistGroups}
-        activeGroupId={category.startsWith("watchlist:") ? category.slice("watchlist:".length) : watchlistGroups[0]?.id}
-        onSwitchGroup={(groupId) => setCategory(`watchlist:${groupId}`)}
-      />
+            {!status?.running && status?.noDataDetails?.length ? (
+              <div className="no-data-box">
+                <strong>{t("task.noDataTitle")}</strong>
+                {status.noDataDetails.slice(0, 3).map((detail) => (
+                  <span key={detail.code}>
+                    {detail.code}: {formatNoDataReason(t, detail)}
+                  </span>
+                ))}
+                {status.noDataDetails.length > 3 ? (
+                  <span>+{status.noDataDetails.length - 3}</span>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="status-tools">
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={autoOpenFolder}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setAutoOpenFolder(next);
+                    void window.asharekit.saveSettings({ autoOpenFolder: next });
+                  }}
+                />
+                <span>{t("task.autoOpen")}</span>
+              </label>
+              <div className="status-button-grid">
+                <Button
+                  className="task-list-button"
+                  icon={<HistoryOutlined />}
+                  onClick={() => setTaskListOpen(true)}
+                >
+                  {t("task.taskList")}
+                </Button>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <footer className="app-footer">
+          <div className="footer-path" title={dataDir || defaultDataDir || t("common.notSet")}>
+            <FolderOpenOutlined />
+            <span className="footer-label">{t("layout.output")}</span>
+            <span className="footer-value">
+              {dataDir || defaultDataDir || t("common.notSet")}
+            </span>
+            {lastOutDir ? (
+              <button
+                type="button"
+                className="footer-link"
+                onClick={() => void window.asharekit.openFolder(lastOutDir)}
+              >
+                {t("download.openLastFolder")}
+              </button>
+            ) : null}
+          </div>
+          <div className="footer-meta">
+            <span>
+              {t("layout.schedule")}:
+              {" "}
+              {provider === "baostock"
+                ? t(isMinuteBarType(barType) ? "baostock.schedule.minute" : "baostock.schedule.daily")
+                : t("common.free")}
+            </span>
+            <CheckCircleOutlined />
+          </div>
+        </footer>
+      </div>
+
+      {taskListOpen ? (
+        <Suspense fallback={null}>
+          <TaskManagerModal
+            open={taskListOpen}
+            onClose={() => setTaskListOpen(false)}
+            onTaskStarted={handleTaskStarted}
+          />
+        </Suspense>
+      ) : null}
+
+      {settingsOpen ? (
+        <Suspense fallback={null}>
+          <SettingsModal
+            open={settingsOpen}
+            onClose={() => setSettingsOpen(false)}
+            dataDir={dataDir}
+            defaultDataDir={defaultDataDir}
+            dataDirIsDefault={dataDirIsDefault}
+            autoOpenFolder={autoOpenFolder}
+            locale={locale}
+            onLocaleChange={(next) => void setLocale(next)}
+            onAutoOpenFolderChange={setAutoOpenFolder}
+            onDataDirChange={(dir, isDefault) => {
+              setDataDir(dir);
+              setDataDirIsDefault(isDefault);
+            }}
+          />
+        </Suspense>
+      ) : null}
+
+      {watchlistModalOpen ? (
+        <Suspense fallback={null}>
+          <WatchlistConfigModal
+            open={watchlistModalOpen}
+            onClose={() => setWatchlistModalOpen(false)}
+            provider={provider}
+            groups={watchlistGroups}
+            setGroups={setWatchlistGroups}
+            activeGroupId={category.startsWith("watchlist:") ? category.slice("watchlist:".length) : watchlistGroups[0]?.id}
+            onSwitchGroup={(groupId) => setCategory(`watchlist:${groupId}`)}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

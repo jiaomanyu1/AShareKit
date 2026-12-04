@@ -26,7 +26,7 @@ def ensure_upx():
     """Download UPX if not available."""
     if UPX_EXE.exists():
         return str(UPX_DIR)
-    print(">>> 下载 UPX (可执行文件压缩工具)...")
+    print(">>> Downloading UPX (executable compressor)...")
     import urllib.request, zipfile
     UPX_DIR.mkdir(parents=True, exist_ok=True)
     url = "https://github.com/upx/upx/releases/download/v5.0.0/upx-5.0.0-win64.zip"
@@ -40,10 +40,10 @@ def ensure_upx():
                     zf.extract(info, UPX_DIR)
                     break
         zip_path.unlink()
-        print(f">>> UPX 已下载: {UPX_EXE}")
+        print(f">>> UPX downloaded: {UPX_EXE}")
         return str(UPX_DIR)
     except Exception as e:
-        print(f">>> UPX 下载失败 ({e})，将跳过 UPX 压缩")
+        print(f">>> UPX download failed ({e}); skipping UPX compression")
         return None
 
 
@@ -51,43 +51,27 @@ def check_deps():
     try:
         import PyInstaller  # noqa: F401
     except ImportError:
-        print("请先安装 PyInstaller: py -m pip install pyinstaller", file=sys.stderr)
+        print("Install PyInstaller first: py -m pip install pyinstaller", file=sys.stderr)
         sys.exit(1)
 
 
 def build_frontend():
-    print(">>> 构建前端...")
+    print(">>> Building frontend...")
     result = subprocess.run(["npm", "run", "build:web"], cwd=str(ROOT), shell=True)
     if result.returncode != 0:
-        print("前端构建失败", file=sys.stderr)
+        print("Frontend build failed", file=sys.stderr)
         sys.exit(1)
     if not (DIST / "index.html").exists():
-        print("dist/index.html 未找到", file=sys.stderr)
+        print("dist/index.html not found", file=sys.stderr)
         sys.exit(1)
-    print("前端构建完成")
+    print("Frontend build completed")
 
 
-def collect_dir(src, dest_prefix):
-    """Return list of (src, dest) tuples for all files in src directory."""
-    items = []
-    for item in Path(src).rglob("*"):
-        if item.is_dir():
-            continue
-        if "__pycache__" in item.parts:
-            continue
-        if item.suffix == ".pyc":
-            continue
-        rel = item.relative_to(BACKEND if BACKEND in item.parents else ROOT)
-        dest = f"{dest_prefix}/{rel.parent}".replace("\\", "/").replace("src/", "")
-        items.append((str(item), dest))
-    return items
-
-
-def build_exe():
-    print(">>> 打包可执行文件...")
-    RELEASE.mkdir(parents=True, exist_ok=True)
-    # 清理旧的 onedir 输出
-    old_dir = RELEASE / "AShareKit"
+def build_exe(release_dir=RELEASE):
+    print(">>> Packaging executable...")
+    release_dir.mkdir(parents=True, exist_ok=True)
+    # Clean up old onedir output
+    old_dir = release_dir / "AShareKit"
     if old_dir.exists():
         shutil.rmtree(old_dir, ignore_errors=True)
 
@@ -100,7 +84,7 @@ def build_exe():
         "--onedir",
         "--windowed",
         "--name", "AShareKit",
-        "--distpath", str(RELEASE),
+        "--distpath", str(release_dir),
     ]
     if upx_dir:
         cmd += ["--upx-dir", upx_dir]
@@ -108,57 +92,57 @@ def build_exe():
         "--add-data", f"{DIST / 'index.html'};dist",
         "--add-data", f"{DIST / 'assets'};dist/assets",
         "--add-data", f"{DIST / 'asharekit-bridge.js'};dist",
+        "--add-data", f"{DIST / 'icon-512.png'};dist",
     ]
 
-    # Add backend Python files (exclude __pycache__)
-    for item in BACKEND.rglob("*"):
-        if item.is_dir():
-            continue
-        if "__pycache__" in item.parts:
-            continue
-        if item.suffix == ".pyc":
-            continue
+    # Add backend Python files plus the bundled stock bootstrap cache only.
+    for item in BACKEND.rglob("*.py"):
         rel = item.relative_to(BACKEND)
         cmd += ["--add-data", f"{item};backend/{rel.parent}"]
+    for item in (BACKEND / "data" / "bootstrap").glob("*.json"):
+        cmd += ["--add-data", f"{item};backend/data/bootstrap"]
 
     cmd += [str(BACKEND / "app.py")]
 
     result = subprocess.run(cmd, cwd=str(ROOT))
     if result.returncode != 0:
-        print("打包失败", file=sys.stderr)
+        print("Packaging failed", file=sys.stderr)
         sys.exit(1)
 
-    app_dir = RELEASE / "AShareKit"
+    app_dir = release_dir / "AShareKit"
     exe_path = app_dir / "AShareKit.exe"
     if exe_path.exists():
+        portable_readme = ROOT / "docs" / "PORTABLE_README.txt"
+        if portable_readme.exists():
+            shutil.copyfile(portable_readme, app_dir / "README.txt")
         total_size = sum(f.stat().st_size for f in app_dir.rglob("*") if f.is_file())
-        print(f">>> 目录打包完成: {app_dir}  ({total_size / 1024 / 1024:.1f} MB)")
+        print(f">>> Directory package completed: {app_dir}  ({total_size / 1024 / 1024:.1f} MB)")
 
 
 def build_installer():
     """Build Inno Setup installer from onedir output."""
     app_dir = RELEASE / "AShareKit"
     if not (app_dir / "AShareKit.exe").exists():
-        print(">>> 请先执行打包步骤", file=sys.stderr)
+        print(">>> Run the packaging step first", file=sys.stderr)
         return
 
     iscc = ensure_iscc()
     if not iscc:
-        print(">>> Inno Setup 不可用，跳过安装包制作")
+        print(">>> Inno Setup unavailable; skipping installer build")
         return
 
-    print(">>> 制作安装包...")
+    print(">>> Building installer...")
     result = subprocess.run([iscc, str(ROOT / "scripts" / "installer.iss")],
                            cwd=str(ROOT / "scripts"), timeout=600)
     if result.returncode != 0:
-        print("安装包制作失败", file=sys.stderr)
+        print("Installer build failed", file=sys.stderr)
         return
 
-    # 找生成的安装包
+    # Find the generated installer
     for f in RELEASE.glob("AShareKit-*-Setup.exe"):
-        print(f">>> 安装包完成: {f}  ({f.stat().st_size / 1024 / 1024:.1f} MB)")
+        print(f">>> Installer completed: {f}  ({f.stat().st_size / 1024 / 1024:.1f} MB)")
         return
-    print(">>> 安装包完成 (release/ 目录)")
+    print(">>> Installer completed (release/ directory)")
 
 
 def clean():
@@ -172,14 +156,21 @@ def clean():
 
 if __name__ == "__main__":
     import argparse
-    parser = argparse.ArgumentParser(description="AShareKit 打包工具")
-    parser.add_argument("--installer", action="store_true", help="同时制作安装包")
+    parser = argparse.ArgumentParser(description="AShareKit packaging tool")
+    parser.add_argument("--installer", action="store_true", help="also build the installer")
+    parser.add_argument(
+        "--output-dir",
+        help="write the portable directory build to this path instead of release/",
+    )
     args = parser.parse_args()
+    release_dir = Path(args.output_dir).resolve() if args.output_dir else RELEASE
+    if args.installer and release_dir != RELEASE:
+        parser.error("--installer cannot be combined with --output-dir")
 
     check_deps()
     build_frontend()
-    build_exe()
+    build_exe(release_dir)
     if args.installer:
         build_installer()
     clean()
-    print(">>> 全部完成")
+    print(">>> All done")

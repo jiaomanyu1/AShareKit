@@ -39,16 +39,25 @@ def write_stock_csv(
 ) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / code_to_filename(code)
-    rows = list(bars)
-    if not rows:
+    bar_iter = iter(bars)
+    first_bar = next(bar_iter, None)
+    if first_bar is None:
         return 0
 
     resolved_name = stock_name or code
     tmp = out_path.with_suffix(".csv.tmp")
-    with tmp.open("w", newline="", encoding="utf-8-sig") as f:
-        writer = csv.writer(f, lineterminator="\r\n")
-        writer.writerow(CSV_FIELDS)
-        for bar in rows:
-            writer.writerow(bar.to_csv_row(resolved_name))
-    tmp.replace(out_path)
-    return len(rows)
+    tmp.unlink(missing_ok=True)
+    try:
+        with tmp.open("w", newline="", encoding="utf-8-sig") as f:
+            writer = csv.writer(f, lineterminator="\r\n")
+            writer.writerow(CSV_FIELDS)
+            writer.writerow(first_bar.to_csv_row(resolved_name))
+            count = 1
+            for bar in bar_iter:
+                writer.writerow(bar.to_csv_row(resolved_name))
+                count += 1
+        tmp.replace(out_path)
+    except Exception:
+        tmp.unlink(missing_ok=True)
+        raise
+    return count

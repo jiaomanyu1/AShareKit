@@ -1,7 +1,15 @@
-import { Button, Checkbox, Input, Modal, Radio, Space, Typography, message } from "antd";
+import Button from "antd/es/button";
+import Checkbox from "antd/es/checkbox";
+import Input from "antd/es/input";
+import Modal from "antd/es/modal";
+import Space from "antd/es/space";
+import Typography from "antd/es/typography";
+import message from "antd/es/message";
 import { useEffect, useState } from "react";
 import { useI18n } from "../i18n/I18nProvider";
-import type { AppLocale } from "../i18n/types";
+import { LOCALE_META } from "../i18n/localeMeta";
+import { APP_LOCALES, type AppLocale } from "../i18n/types";
+import ChoiceButtons from "./ChoiceButtons";
 
 const { Text } = Typography;
 
@@ -12,6 +20,8 @@ type Props = {
   defaultDataDir: string;
   dataDirIsDefault: boolean;
   autoOpenFolder: boolean;
+  locale: AppLocale;
+  onLocaleChange: (value: AppLocale) => void;
   onAutoOpenFolderChange: (value: boolean) => void;
   onDataDirChange: (value: string, isDefault: boolean) => void;
 };
@@ -23,11 +33,12 @@ export default function SettingsModal({
   defaultDataDir,
   dataDirIsDefault,
   autoOpenFolder,
+  locale,
+  onLocaleChange,
   onAutoOpenFolderChange,
   onDataDirChange
 }: Props) {
-  const { locale, setLocale, t } = useI18n();
-  const [draftLocale, setDraftLocale] = useState<AppLocale>(locale);
+  const { t } = useI18n();
   const [draftAutoOpen, setDraftAutoOpen] = useState(autoOpenFolder);
   const [draftDataDir, setDraftDataDir] = useState(dataDir);
   const [draftIsDefault, setDraftIsDefault] = useState(dataDirIsDefault);
@@ -36,11 +47,10 @@ export default function SettingsModal({
 
   useEffect(() => {
     if (!open) return;
-    setDraftLocale(locale);
     setDraftAutoOpen(autoOpenFolder);
     setDraftDataDir(dataDir);
     setDraftIsDefault(dataDirIsDefault);
-  }, [open, locale, autoOpenFolder, dataDir, dataDirIsDefault]);
+  }, [open, autoOpenFolder, dataDir, dataDirIsDefault]);
 
   const handleBrowse = async () => {
     setPicking(true);
@@ -67,8 +77,6 @@ export default function SettingsModal({
   const handleSave = async () => {
     setSaving(true);
     try {
-      if (draftLocale !== locale) await setLocale(draftLocale);
-
       const dataDirChanged = draftDataDir !== dataDir || draftIsDefault !== dataDirIsDefault;
       const autoOpenChanged = draftAutoOpen !== autoOpenFolder;
 
@@ -102,28 +110,28 @@ export default function SettingsModal({
       title={t("settings.title")}
       open={open}
       onCancel={onClose}
-      width={560}
+      width={720}
       footer={[
         <Button key="cancel" onClick={onClose}>
-          {locale === "en-US" ? "Cancel" : "取消"}
+          {t("common.cancel")}
         </Button>,
         <Button key="save" type="primary" loading={saving} onClick={() => void handleSave()}>
-          {locale === "en-US" ? "Save" : "保存"}
+          {t("common.save")}
         </Button>
       ]}
     >
-      <Space direction="vertical" size={20} className="w-full">
+      <Space direction="vertical" size={18} className="w-full">
         <div>
           <div className="section-label mb-2">{t("settings.language")}</div>
-          <Radio.Group
-            value={draftLocale}
-            onChange={(e) => setDraftLocale(e.target.value as AppLocale)}
-            optionType="button"
-            buttonStyle="solid"
-            options={[
-              { label: t("settings.languageZh"), value: "zh-CN" },
-              { label: t("settings.languageEn"), value: "en-US" }
-            ]}
+          <ChoiceButtons<AppLocale>
+            className="locale-choice-grid"
+            value={locale}
+            onChange={onLocaleChange}
+            ariaLabel={t("settings.language")}
+            options={APP_LOCALES.map((code) => ({
+              value: code,
+              label: LOCALE_META[code].label
+            }))}
           />
         </div>
 

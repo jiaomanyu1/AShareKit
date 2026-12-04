@@ -16,6 +16,9 @@ export function downloadProgressFingerprint(status: DownloadStatus): string {
     status.paused,
     status.processed,
     status.total,
+    status.ok,
+    status.skip,
+    status.fail,
     Number(status.percent).toFixed(2),
     status.message
   ].join("|");

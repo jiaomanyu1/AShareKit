@@ -10,6 +10,12 @@ from core.models import CanonicalBar
 class IDataProvider(ABC):
     provider_name: str
 
+    def begin_session(self) -> None:
+        """Open a long-lived provider session when supported."""
+
+    def end_session(self) -> None:
+        """Close the long-lived provider session."""
+
     @abstractmethod
     def health_check(self) -> tuple[bool, str]:
         raise NotImplementedError
@@ -31,7 +37,7 @@ class IDataProvider(ABC):
         self, code: str, start_date: str, end_date: str, bar_type: str = "daily"
     ) -> Iterable[CanonicalBar]:
         if bar_type != "daily":
-            raise RuntimeError(f"{self.provider_name} 暂不支持 {bar_type} K线")
+            raise RuntimeError(f"{self.provider_name} does not support {bar_type} bars")
         return self.fetch_daily(code, start_date, end_date)
 
     def latest_trade_date(self) -> str:

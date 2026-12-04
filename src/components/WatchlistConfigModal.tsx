@@ -1,5 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
-import { Button, Input, Modal, Select, Space, Table, Typography, message } from "antd";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Button from "antd/es/button";
+import Input from "antd/es/input";
+import Modal from "antd/es/modal";
+import Table from "antd/es/table";
+import Typography from "antd/es/typography";
+import message from "antd/es/message";
+import { useI18n } from "../i18n/I18nProvider";
+import ChoiceButtons from "./ChoiceButtons";
 
 const { Text } = Typography;
 
@@ -24,13 +31,6 @@ type Props = {
   onSwitchGroup: (groupId: string) => void;
 };
 
-const browseCategoryOptions = [
-  { value: "all", label: "全部A股" },
-  { value: "mainboard", label: "沪深主板" },
-  { value: "chinext", label: "创业板" },
-  { value: "star", label: "科创板" }
-];
-
 export default function WatchlistConfigModal({
   open,
   onClose,
@@ -40,8 +40,19 @@ export default function WatchlistConfigModal({
   activeGroupId,
   onSwitchGroup
 }: Props) {
+  const { t } = useI18n();
   const [currentGroupId, setCurrentGroupId] = useState(activeGroupId || groups[0]?.id || "");
   const [newGroupName, setNewGroupName] = useState("");
+
+  const browseCategoryOptions = useMemo(
+    () => [
+      { value: "all", label: t("category.all") },
+      { value: "mainboard", label: t("category.mainboard") },
+      { value: "chinext", label: t("category.chinext") },
+      { value: "star", label: t("category.star") }
+    ],
+    [t]
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -65,13 +76,14 @@ export default function WatchlistConfigModal({
   const [debouncedQuery, setDebouncedQuery] = useState("");
 
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const pageSize = 10;
 
   const [loading, setLoading] = useState(false);
   const [refreshLoading, setRefreshLoading] = useState(false);
   const [total, setTotal] = useState(0);
   const [items, setItems] = useState<StockBrief[]>([]);
   const [nameByCode, setNameByCode] = useState<Record<string, string>>({});
+  const requestSeqRef = useRef(0);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -88,6 +100,7 @@ export default function WatchlistConfigModal({
   }, [open, provider, browseCategory, debouncedQuery, page, pageSize]);
 
   const fetchList = async (forceRefresh = false) => {
+    const seq = ++requestSeqRef.current;
     setLoading(true);
     try {
       const res = await window.asharekit.listStocks({
@@ -98,10 +111,11 @@ export default function WatchlistConfigModal({
         pageSize,
         forceRefresh
       });
+      if (seq !== requestSeqRef.current) return;
       if (!res?.ok) {
         setItems([]);
         setTotal(0);
-        message.error(res?.message || "股票列表查询失败");
+        message.error(res?.message || t("watchlist.listQueryFailed"));
         return;
       }
       setItems(res.items || []);
@@ -116,11 +130,12 @@ export default function WatchlistConfigModal({
         });
       }
     } catch (err) {
+      if (seq !== requestSeqRef.current) return;
       setItems([]);
       setTotal(0);
-      message.error(`股票列表查询异常: ${String(err)}`);
+      message.error(t("watchlist.listQueryError", { error: String(err) }));
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) setLoading(false);
     }
   };
 
@@ -136,11 +151,11 @@ export default function WatchlistConfigModal({
   const addGroup = () => {
     const name = newGroupName.trim();
     if (!name) {
-      message.warning("请输入分组名");
+      message.warning(t("watchlist.groupNameRequired"));
       return;
     }
     if (groups.some((group) => group.name === name)) {
-      message.warning("分组名已存在");
+      message.warning(t("watchlist.groupNameExists"));
       return;
     }
     const id = `watchlist-${Date.now()}`;
@@ -154,7 +169,7 @@ export default function WatchlistConfigModal({
   const removeCurrentGroup = () => {
     if (!currentGroup) return;
     if (groups.length <= 1) {
-      message.warning("至少保留一个分组");
+      message.warning(t("watchlist.atLeastOneGroup"));
       return;
     }
     const next = groups.filter((group) => group.id !== currentGroup.id);
@@ -169,14 +184,14 @@ export default function WatchlistConfigModal({
     try {
       const result = await window.asharekit.refreshStocks({ provider });
       if (!result.ok) {
-        message.error(result.message || "刷新失败");
+        message.error(result.message || t("watchlist.refreshFailed"));
         return;
       }
-      message.success(`已刷新股票库：${result.total} 只`);
+      message.success(t("watchlist.refreshDone", { count: result.total ?? 0 }));
       setPage(1);
       await fetchList();
     } catch (err) {
-      message.error(`刷新异常: ${String(err)}`);
+      message.error(t("watchlist.refreshError", { error: String(err) }));
     } finally {
       setRefreshLoading(false);
     }
@@ -193,23 +208,23 @@ export default function WatchlistConfigModal({
 
   const selectedColumns = [
     {
-      title: "股票名称",
+      title: t("watchlist.stockName"),
       dataIndex: "name",
       key: "name"
     },
     {
-      title: "代码",
+      title: t("watchlist.code"),
       dataIndex: "code",
       key: "code",
       width: 130
     },
     {
-      title: "操作",
+      title: t("watchlist.action"),
       key: "action",
       width: 110,
       render: (_: unknown, record: StockBrief) => (
         <Button danger onClick={() => toggleCode(record.code)}>
-          移除
+          {t("watchlist.remove")}
         </Button>
       )
     }
@@ -217,26 +232,26 @@ export default function WatchlistConfigModal({
 
   const candidateColumns = [
     {
-      title: "股票名称",
+      title: t("watchlist.stockName"),
       dataIndex: "name",
       key: "name",
       render: (text: string) => <span>{text}</span>
     },
     {
-      title: "代码",
+      title: t("watchlist.code"),
       dataIndex: "code",
       key: "code",
       width: 140
     },
     {
-      title: "操作",
+      title: t("watchlist.action"),
       key: "action",
       width: 160,
       render: (_: unknown, record: StockBrief) => {
         const inWatch = watchlistSet.has(record.code);
         return (
           <Button type={inWatch ? "default" : "primary"} onClick={() => toggleCode(record.code)}>
-            {inWatch ? "已在左侧" : "加入左侧"}
+            {inWatch ? t("watchlist.inLeft") : t("watchlist.addLeft")}
           </Button>
         );
       }
@@ -245,19 +260,84 @@ export default function WatchlistConfigModal({
 
   return (
     <Modal
-      title="自选股分组配置"
+      className="watchlist-config-modal"
+      title={t("watchlist.title")}
       open={open}
       onCancel={onClose}
       onOk={onClose}
-      width={900}
-      okText="完成"
-      cancelText="关闭"
+      width={1220}
+      centered
+      okText={t("watchlist.done")}
+      cancelText={t("watchlist.close")}
       destroyOnClose
     >
-      <Space direction="vertical" size={12} style={{ width: "100%" }}>
-        <div className="flex items-center justify-between gap-4">
-          <Text type="secondary">当前分组股票数：{currentGroup?.codes.length ?? 0}</Text>
+      <div className="watchlist-dialog">
+        <div className="watchlist-toolbar">
+          <div className="watchlist-toolbar-block">
+            <span className="watchlist-control-label">{t("watchlist.currentGroup")}</span>
+            <ChoiceButtons
+              className="choice-buttons--compact"
+              value={currentGroup?.id || ""}
+              options={groups.map((group) => ({
+                value: group.id,
+                label: `${group.name} (${group.codes.length})`
+              }))}
+              ariaLabel={t("watchlist.currentGroup")}
+              onChange={(value: string) => {
+                setCurrentGroupId(value);
+                onSwitchGroup(value);
+              }}
+            />
+          </div>
+
+          <div className="watchlist-toolbar-block">
+            <span className="watchlist-control-label">{t("watchlist.newGroup")}</span>
+            <div className="watchlist-inline-actions">
+              <Input
+                size="large"
+                value={newGroupName}
+                placeholder={t("watchlist.newGroupPlaceholder")}
+                onChange={(e) => setNewGroupName(e.target.value)}
+                onPressEnter={addGroup}
+              />
+              <Button size="large" onClick={addGroup}>
+                {t("watchlist.addGroup")}
+              </Button>
+              <Button size="large" danger onClick={removeCurrentGroup}>
+                {t("watchlist.removeGroup")}
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        <div className="watchlist-filter-bar">
+          <div className="watchlist-filter-choice">
+            <span className="watchlist-control-label">{t("watchlist.category")}</span>
+            <ChoiceButtons
+              className="choice-buttons--compact"
+              value={browseCategory}
+              options={browseCategoryOptions}
+              ariaLabel={t("watchlist.category")}
+              onChange={(v: string) => {
+                setBrowseCategory(v);
+                setPage(1);
+              }}
+            />
+          </div>
+
+          <div className="watchlist-filter-search">
+            <span className="watchlist-control-label">{t("watchlist.search")}</span>
+            <Input
+              size="large"
+              value={query}
+              placeholder={t("watchlist.searchPlaceholder")}
+              onChange={(e) => setQuery(e.target.value)}
+              allowClear
+            />
+          </div>
+
           <Button
+            size="large"
             onClick={() => {
               setQuery("");
               setPage(1);
@@ -265,94 +345,37 @@ export default function WatchlistConfigModal({
               setTotal(0);
             }}
           >
-            清空搜索
+            {t("watchlist.clearSearch")}
+          </Button>
+          <Button size="large" loading={refreshLoading} onClick={refreshAllStocks}>
+            {t("watchlist.refresh")}
           </Button>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-[1.2fr_1fr_auto_auto]">
-          <div>
-            <Text>当前分组</Text>
-            <Select
-              className="mt-1 w-full"
-              size="large"
-              value={currentGroup?.id}
-              options={groups.map((group) => ({ value: group.id, label: `${group.name}（${group.codes.length}）` }))}
-              onChange={(value) => {
-                setCurrentGroupId(value);
-                onSwitchGroup(value);
-              }}
-            />
-          </div>
-          <div>
-            <Text>新增分组</Text>
-            <Input
-              className="mt-1"
-              size="large"
-              value={newGroupName}
-              placeholder="例：自选股23"
-              onChange={(e) => setNewGroupName(e.target.value)}
-              onPressEnter={addGroup}
-            />
-          </div>
-          <Button className="self-end" onClick={addGroup}>
-            新增分组
-          </Button>
-          <Button danger className="self-end" onClick={removeCurrentGroup}>
-            删除当前组
-          </Button>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <Text>股票分类</Text>
-            <Select
-              className="mt-1 w-full"
-              size="large"
-              value={browseCategory}
-              onChange={(v) => {
-                setBrowseCategory(v);
-                setPage(1);
-              }}
-              options={browseCategoryOptions}
-            />
-          </div>
-
-          <div>
-            <Text>查询名称/代码</Text>
-            <Input
-              className="mt-1"
-              size="large"
-              value={query}
-              placeholder="输入1个字即可实时联想，如：茅 / 贵 / 600"
-              onChange={(e) => setQuery(e.target.value)}
-              allowClear
-            />
-          </div>
-        </div>
-        <div className="flex justify-end">
-          <Button loading={refreshLoading} onClick={refreshAllStocks}>
-            刷新全部股票名称+ID
-          </Button>
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-2">
-          <div>
-            <Text strong>左侧 · 当前分组自选股</Text>
+        <div className="watchlist-columns">
+          <section className="watchlist-panel">
+            <div className="watchlist-panel-heading">
+              <Text strong>{t("watchlist.selectedHeader")}</Text>
+              <Text type="secondary">
+                {t("watchlist.currentCount", { count: currentGroup?.codes.length ?? 0 })}
+              </Text>
+            </div>
             <Table<StockBrief>
-              className="mt-2"
               rowKey="code"
               columns={selectedColumns}
               dataSource={selectedItems}
               size="small"
               pagination={false}
-              locale={{ emptyText: "当前分组还没有添加股票" }}
-              scroll={{ y: 340 }}
+              locale={{ emptyText: t("watchlist.emptySelected") }}
+              scroll={{ y: 360 }}
             />
-          </div>
-          <div>
-            <Text strong>右侧 · 可添加股票列表</Text>
+          </section>
+
+          <section className="watchlist-panel">
+            <div className="watchlist-panel-heading">
+              <Text strong>{t("watchlist.candidateHeader")}</Text>
+            </div>
             <Table<StockBrief>
-              className="mt-2"
               rowKey="code"
               loading={loading}
               columns={candidateColumns}
@@ -362,18 +385,15 @@ export default function WatchlistConfigModal({
                 current: page,
                 pageSize,
                 total,
-                showSizeChanger: true,
-                pageSizeOptions: ["10", "20", "50"],
-                onChange: (p, ps) => {
+                onChange: (p) => {
                   setPage(p);
-                  setPageSize(ps || 20);
                 }
               }}
-              scroll={{ y: 340 }}
+              scroll={{ y: 360 }}
             />
-          </div>
+          </section>
         </div>
-      </Space>
+      </div>
     </Modal>
   );
 }

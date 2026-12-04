@@ -4,11 +4,28 @@ const zhCN: MessageTree = {
   app: {
     brand: "AShareKit",
     title: "A股历史数据下载器",
-    subtitle: "面向非技术用户的一键下载工具。支持多数据源，并统一导出游戏可导入的标准 CSV。"
+    subtitle: "基于 BaoStock 的一键历史行情下载工具，统一导出游戏可导入的标准 CSV。",
+    learningOnly: "仅供学习使用",
+    gamePage: "Steam 游戏",
+    gamePageOpenFailed: "无法打开 Steam 游戏页面"
+  },
+  layout: {
+    config: "下载配置",
+    configHint: "数据源、日期与范围",
+    launch: "开始下载",
+    launchHint: "确认任务并执行",
+    status: "任务进度",
+    statusHint: "实时进度与输出结果",
+    selection: "当前选择",
+    date: "日期",
+    source: "数据源",
+    output: "输出位置",
+    schedule: "更新时间",
+    ready: "参数就绪"
   },
   settings: {
     title: "设置",
-    language: "界面语言",
+    language: "语言",
     languageZh: "简体中文",
     languageEn: "English",
     dataDir: "数据下载目录（绝对路径）",
@@ -24,14 +41,19 @@ const zhCN: MessageTree = {
   common: {
     settings: "设置",
     notSet: "未设置",
+    loading: "加载中…",
     calculating: "计算中…",
     available: "可用",
-    free: "免费"
+    free: "免费",
+    cancel: "取消",
+    save: "保存"
   },
   provider: {
     section: "数据源选择",
     baostock: "BaoStock",
-    test: "测试连接"
+    test: "测试连接",
+    testResultOk: "已连接",
+    testResultFail: "连接失败"
   },
   date: {
     section: "下载日期",
@@ -70,7 +92,7 @@ const zhCN: MessageTree = {
   download: {
     countSection: "下载数量",
     stockCount: "本次下载股票数量：{count}",
-    dataRoot: "数据目录：{path}（相对路径，每次下载自动新建子文件夹）",
+    dataRoot: "数据目录：{path}（绝对路径，每次下载自动新建子文件夹）",
     lastOutput: "本次/最近输出：{path}",
     watchlistConfig: "自选股配置",
     groupStockCount: "当前分组股票数：{count} 只",
@@ -81,12 +103,22 @@ const zhCN: MessageTree = {
     pause: "暂停",
     resume: "继续",
     stop: "停止任务",
+    resumeSaved: "发现上次未完成的任务",
+    resumeSavedStatus: "已完成 {done}/{total}，可从断点继续下载",
+    resumeSavedAction: "继续上次任务",
     todayAvailable: "✓ 所选含今天，{reason}",
-    includesTodayWait: "所选含今天，当前时段暂不可下载今日数据"
+    includesTodayWait: "所选含今天，当前时段暂不可下载今日数据",
+    slowAdvice: "免费数据源下载速度较慢，建议优先选择自选股或缩小日期范围，单次不要下载过多数据。"
   },
   task: {
     section: "任务状态",
+    processedShort: "已处理",
+    okShort: "成功",
+    skipShort: "跳过",
+    failShort: "失败",
+    taskList: "任务列表",
     exportLog: "导出日志",
+    retryFromLog: "任务日志 / 重试失败",
     currentProvider: "当前数据源：{name}",
     processed: "已处理：{done} / {total}",
     result: "成功：{ok} | 跳过：{skip} | 失败：{fail}",
@@ -98,6 +130,59 @@ const zhCN: MessageTree = {
     waitingProgress: "正在等待后台返回第一条进度，请稍候…",
     noDataTitle: "以下股票无数据，未生成 CSV：",
     autoOpen: "下载完成后自动打开文件夹"
+  },
+  taskLogs: {
+    title: "任务列表",
+    subtitle: "继续未完成任务、补充失败股票，并管理任务记录",
+    tasks: "任务",
+    pending: "待继续",
+    completed: "已完成",
+    withFailures: "有失败",
+    success: "成功",
+    skipped: "跳过",
+    failed: "失败",
+    openFolder: "日志目录",
+    refresh: "刷新",
+    loadFailed: "日志读取失败",
+    loadFailedWithError: "日志读取失败：{error}",
+    empty: "还没有下载任务",
+    emptyHint: "开始一次下载后，任务会出现在这里，可继续、补充失败或重命名。",
+    dateSummary: "{count} 个任务 · 失败 {fail}",
+    unknownDate: "未知日期",
+    ok: "成功",
+    skip: "跳过",
+    fail: "失败",
+    total: "总计",
+    retry: "重试失败股票",
+    retryStarted: "已创建重试任务，共 {count} 只股票",
+    retryFailed: "无法从该日志重试",
+    retryFailedWithError: "重试失败：{error}",
+    continue: "继续任务",
+    supplement: "补充失败",
+    supplementName: "补充失败 · {name}",
+    resumeStarted: "任务已继续运行",
+    resumeFailed: "无法继续该任务",
+    resumeFailedWithError: "继续任务失败：{error}",
+    rename: "重命名",
+    renameRequired: "任务名称不能为空",
+    renamed: "任务名称已更新",
+    renameFailed: "重命名失败",
+    renameFailedWithError: "重命名失败：{error}",
+    delete: "删除",
+    deleteTitle: "删除任务",
+    deleteConfirm: "只删除任务记录与日志，不删除已经下载的 CSV 文件。",
+    deleted: "任务已删除",
+    deleteFailed: "删除任务失败",
+    deleteFailedWithError: "删除任务失败：{error}",
+    status: {
+      running: "下载中",
+      paused: "已暂停",
+      stopped: "待继续",
+      success: "完成",
+      partial: "部分失败",
+      failed: "失败",
+      incomplete: "未完成"
+    }
   },
   progress: {
     ready: "就绪，选择操作开始下载。",
@@ -124,26 +209,109 @@ const zhCN: MessageTree = {
     paused: "已发送暂停指令",
     resumed: "已继续任务",
     stopped: "已发送停止指令",
+    stoppedResumable: "任务已停止，可在“任务列表”中继续下载",
+    resuming: "正在恢复上次下载任务…",
+    resumedDownload: "已恢复上次任务",
+    resumeFailed: "恢复任务失败：{error}",
     logExported: "日志路径: {path}",
+    noFailedCodes: "日志中未找到下载失败的股票",
+    logRetryFound: "找到 {count} 只失败股票，正在重新下载",
+    logRetryFailed: "从日志重试失败：{error}",
     downloadDoneOpen: "下载完成，已自动打开文件夹",
-    noDataCsv: "有 {count} 只股票未生成 CSV（无数据）：{lines}",
+    noDataCsv: "有 {count} 只股票未生成 CSV",
+    noDataCsvIntro:
+      "BaoStock 针对以下股票没有返回任何行情数据，因此没有创建 CSV：",
+    noDataCsvCausesTitle: "常见原因",
+    noDataCsvCauseSuspended:
+      "当天停牌、休市，或该股票在所选日期没有成交数据。",
+    noDataCsvCauseDelisted:
+      "股票已退市、暂停上市、代码发生变更，或代码不在 BaoStock 的当前证券列表中。",
+    noDataCsvCauseNotUpdated:
+      "如果选择的是最近交易日，BaoStock 数据可能尚未更新完成。",
+    noDataCsvAdvice:
+      "建议：先核对股票代码是否仍然有效；如果只下载单日，可改用日期范围后重新下载；最近交易日的数据可稍后重试。",
+    noDataCsvMore: "另有 {count} 只无数据股票未展开。",
+    noDataReasonDelisted:
+      "该股票在结束日期未上市、已退市，或代码已失效。",
+    noDataReasonSingle:
+      "{date} 没有返回行情数据，可能停牌、休市，或当天没有成交。",
+    noDataReasonRange:
+      "{start} 至 {end} 没有返回行情数据，可能停牌、休市，或区间内没有成交。",
     taskFailedTitle: "下载任务失败",
     downloadFailedTitle: "部分或全部下载失败",
     downloadStallRetryStarted: "已自动重新发起下载",
     downloadStallFailedTitle: "下载超时",
     downloadStallFailedBody:
-      "多次尝试后仍无进展，可能是网络不稳定或当前数据源暂时不可用。请稍后再试，或切换到「{alt}」等其他数据源（当前：{provider}）。",
+      "多次尝试后仍无进展，可能是网络不稳定或当前数据源暂时不可用。请稍后再试，或更换其他数据源（当前：{provider}）。",
     downloadStallGiveUp: "下载超时已停止。请检查网络或更换数据源后重试。"
   },
   baostock: {
-    scheduleTitle: "BaoStock 当日数据更新时间"
+    scheduleTitle: "BaoStock 当日数据更新时间",
+    rangeIncludesToday: "所选日期包含今天：{reason}",
+    weekend: "周末无当日行情入库，请将下载日期改为最近交易日",
+    dailyWait: "日K线约 17:30 入库，当前 {time} 暂不可下载当日数据",
+    dailyReady: "日K线已更新，可下载当日数据",
+    minuteWait: "分钟K线约 20:00 入库，当前 {time} 暂不可下载当日数据",
+    minuteReady: "分钟K线已更新，可下载当日数据",
+    countdownReady: "即将可用",
+    countdownHours: "约 {h} 小时 {m} 分钟后可用",
+    countdownMinutes: "约 {m} 分钟后可用",
+    countdownMinute: "约 1 分钟内可用",
+    schedule: {
+      daily: "当前交易日 17:30 — 完成日K线数据入库",
+      adjust: "当前交易日 18:00 — 完成复权因子数据入库",
+      minute: "当前交易日 20:00 — 完成分钟K线数据入库",
+      finance: "第二自然日 01:30 — 完成前一交易日「其它财务报告数据」入库",
+      weekly: "周六 17:30 — 完成周K线数据入库",
+      monthly: "每月1号 17:30 — 完成上月月K线数据入库"
+    }
+  },
+  singleStock: {
+    section: "单股下载",
+    placeholder: "输入股票代码或名称，如 600000、贵州茅台",
+    searching: "搜索中…",
+    noMatch: "无匹配，请检查输入",
+    typeToSearch: "输入关键词搜索",
+    selected: "已选：{name} · {code}",
+    hintFormats: "支持 600000、sh600000、sh.600000 或股票名称搜索"
   },
   logContext: {
     singleStock: "单只股票",
     singlePrefix: "单股"
   },
   watchlist: {
-    defaultName: "自选股1"
+    defaultName: "自选股1",
+    title: "自选股分组配置",
+    done: "完成",
+    close: "关闭",
+    currentCount: "当前分组股票数：{count}",
+    clearSearch: "清空搜索",
+    currentGroup: "当前分组",
+    newGroup: "新增分组",
+    newGroupPlaceholder: "例：自选股23",
+    addGroup: "新增分组",
+    removeGroup: "删除当前组",
+    category: "股票分类",
+    search: "查询名称/代码",
+    searchPlaceholder: "输入1个字即可实时联想，如：茅 / 贵 / 600",
+    refresh: "刷新全部股票名称+ID",
+    selectedHeader: "左侧 · 当前分组自选股",
+    candidateHeader: "右侧 · 可添加股票列表",
+    emptySelected: "当前分组还没有添加股票",
+    stockName: "股票名称",
+    code: "代码",
+    action: "操作",
+    remove: "移除",
+    inLeft: "已在左侧",
+    addLeft: "加入左侧",
+    groupNameRequired: "请输入分组名",
+    groupNameExists: "分组名已存在",
+    atLeastOneGroup: "至少保留一个分组",
+    listQueryFailed: "股票列表查询失败",
+    listQueryError: "股票列表查询异常: {error}",
+    refreshFailed: "刷新失败",
+    refreshDone: "已刷新股票库：{count} 只",
+    refreshError: "刷新异常: {error}"
   }
 };
 

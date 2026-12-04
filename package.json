@@ -12,6 +12,8 @@
     "setup:python": "py -m pip install -r backend/requirements.txt",
     "setup:desktop": "echo 桌面模式无需额外安装",
     "setup:all": "npm run setup:python",
+    "build:run": "py scripts/build_and_run.py",
+    "build:launcher": "py -m PyInstaller --noconfirm --clean --onefile --console --name AShareKit-Build --distpath . --workpath .tools/build-launcher --specpath .tools scripts/build_and_run.py",
     "package:win": "py scripts/package.py",
     "package:installer": "py scripts/package.py --installer"
   },

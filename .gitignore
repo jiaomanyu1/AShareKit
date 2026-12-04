@@ -16,3 +16,10 @@ data/
 !data/.gitkeep
 .tools/
 release4/
+AShareKit-Build.exe
+.uploads/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store

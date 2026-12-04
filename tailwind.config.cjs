@@ -20,9 +20,9 @@ module.exports = {
         serifLg: "0 8px 24px rgba(26,26,26,0.08)"
       },
       fontFamily: {
-        serifDisplay: ['"Playfair Display"', "Georgia", "serif"],
-        sansBody: ['"Source Sans 3"', "system-ui", "sans-serif"],
-        monoLabel: ['"IBM Plex Mono"', "monospace"]
+        serifDisplay: ["Georgia", "Times New Roman", "serif"],
+        sansBody: ["system-ui", "-apple-system", "Segoe UI", "Microsoft YaHei", "sans-serif"],
+        monoLabel: ["Consolas", "Courier New", "monospace"]
       }
     }
   },

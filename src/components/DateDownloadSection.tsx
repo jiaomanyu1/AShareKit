@@ -1,14 +1,15 @@
-import { Button, DatePicker, Radio, Typography } from "antd";
+import Button from "antd/es/button";
+import DatePicker from "antd/es/date-picker";
 import dayjs, { type Dayjs } from "dayjs";
+import { useMemo } from "react";
 import type { BarType } from "../types/asharekit";
 import { useI18n } from "../i18n/I18nProvider";
+import ChoiceButtons from "./ChoiceButtons";
 import {
   getPreviousTradingDay,
-  parseDateInput,
   resolveQuickPickEndDate
 } from "../utils/baostockSchedule";
 
-const { Text } = Typography;
 const DATE_FORMAT = "YYYY-MM-DD";
 
 type DateMode = "single" | "range";
@@ -24,11 +25,30 @@ type Props = {
   onRangeEndChange: (value: string) => void;
   barType: BarType;
   adjustQuickPickForTodayAvailability: boolean;
+  now: Dayjs;
 };
 
-function toDayjs(value: string): Dayjs | null {
-  const parsed = parseDateInput(value);
-  return parsed ? dayjs(parsed) : null;
+type DateInputProps = {
+  value: string;
+  placeholder: string;
+  onCommit: (value: string) => void;
+};
+
+function DateTextInput({ value, placeholder, onCommit }: DateInputProps) {
+  return (
+    <DatePicker
+      size="large"
+      className="date-text-input"
+      value={dayjs(value, DATE_FORMAT)}
+      format={DATE_FORMAT}
+      placeholder={placeholder}
+      allowClear={false}
+      inputReadOnly={false}
+      onChange={(date) => {
+        if (date) onCommit(date.format(DATE_FORMAT));
+      }}
+    />
+  );
 }
 
 export default function DateDownloadSection({
@@ -41,133 +61,132 @@ export default function DateDownloadSection({
   onRangeStartChange,
   onRangeEndChange,
   barType,
-  adjustQuickPickForTodayAvailability
+  adjustQuickPickForTodayAvailability,
+  now
 }: Props) {
   const { t } = useI18n();
 
   const quickEnd = (): Dayjs => {
-    if (!adjustQuickPickForTodayAvailability) return dayjs().startOf("day");
-    return resolveQuickPickEndDate(barType);
+    if (!adjustQuickPickForTodayAvailability) return now.startOf("day");
+    return resolveQuickPickEndDate(barType, now);
   };
 
-  const applyQuick = (start: Dayjs, end?: Dayjs) => {
-    const s = start.format(DATE_FORMAT);
-    const e = (end ?? start).format(DATE_FORMAT);
-    if (mode === "single") {
-      onSingleDateChange(s);
+  const quickPicks = useMemo(() => {
+    const end = quickEnd();
+    const previous =
+      adjustQuickPickForTodayAvailability
+        ? getPreviousTradingDay(end)
+        : now.subtract(1, "day");
+    return [
+      {
+        key: "today",
+        label: t("date.today"),
+        start: end,
+        end,
+        singleDate: end,
+        rangePreset: false
+      },
+      {
+        key: "yesterday",
+        label: t("date.yesterday"),
+        start: previous,
+        end: previous,
+        singleDate: previous,
+        rangePreset: false
+      },
+      {
+        key: "last7",
+        label: t("date.last7"),
+        start: end.subtract(7, "day"),
+        end,
+        singleDate: end,
+        rangePreset: true
+      },
+      {
+        key: "last1m",
+        label: t("date.last1m"),
+        start: end.subtract(1, "month"),
+        end,
+        singleDate: end,
+        rangePreset: true
+      }
+    ];
+  }, [adjustQuickPickForTodayAvailability, barType, now, t]);
+
+  const applyQuick = (pick: (typeof quickPicks)[number]) => {
+    if (mode === "single" && !pick.rangePreset) {
+      onSingleDateChange(pick.singleDate.format(DATE_FORMAT));
       return;
     }
-    onRangeStartChange(s);
-    onRangeEndChange(e);
+    if (mode === "single") onModeChange("range");
+    onRangeStartChange(pick.start.format(DATE_FORMAT));
+    onRangeEndChange(pick.end.format(DATE_FORMAT));
+  };
+
+  const isQuickActive = (pick: (typeof quickPicks)[number]) => {
+    if (mode === "single") {
+      return !pick.rangePreset && singleDate === pick.singleDate.format(DATE_FORMAT);
+    }
+    return (
+      rangeStart === pick.start.format(DATE_FORMAT) &&
+      rangeEnd === pick.end.format(DATE_FORMAT)
+    );
   };
 
   return (
-    <div>
-      <div className="section-label mb-2">{t("date.section")}</div>
-      <Radio.Group
-        className="mb-3"
-        value={mode}
-        onChange={(e) => onModeChange(e.target.value as DateMode)}
-        optionType="button"
-        buttonStyle="solid"
-        options={[
-          { label: t("date.single"), value: "single" },
-          { label: t("date.range"), value: "range" }
-        ]}
-      />
+    <div className="form-block">
+      <div className="field-title-row">
+        <span className="field-label">{t("date.section")}</span>
+        <ChoiceButtons<DateMode>
+          className="choice-buttons--compact"
+          value={mode}
+          onChange={onModeChange}
+          ariaLabel={t("date.section")}
+          options={[
+            { label: t("date.single"), value: "single" },
+            { label: t("date.range"), value: "range" }
+          ]}
+        />
+      </div>
       {mode === "single" ? (
-        <DatePicker
-          size="large"
-          className="w-full"
-          format={DATE_FORMAT}
-          inputReadOnly={false}
-          allowClear={false}
-          value={toDayjs(singleDate)}
-          onChange={(d) => {
-            if (d) onSingleDateChange(d.format(DATE_FORMAT));
-          }}
-          onBlur={(e) => {
-            const parsed = parseDateInput((e.target as HTMLInputElement).value);
-            if (parsed) onSingleDateChange(parsed);
-          }}
+        <DateTextInput
+          value={singleDate}
+          placeholder={t("date.startPlaceholder")}
+          onCommit={onSingleDateChange}
         />
       ) : (
-        <div className="flex w-full gap-2">
-          <DatePicker
-            size="large"
-            className="flex-1"
-            format={DATE_FORMAT}
+        <div className="date-range-row">
+          <DateTextInput
+            value={rangeStart}
             placeholder={t("date.startPlaceholder")}
-            inputReadOnly={false}
-            allowClear={false}
-            value={toDayjs(rangeStart)}
-            onChange={(d) => {
-              if (d) onRangeStartChange(d.format(DATE_FORMAT));
-            }}
-            onBlur={(e) => {
-              const parsed = parseDateInput((e.target as HTMLInputElement).value);
-              if (parsed) onRangeStartChange(parsed);
-            }}
+            onCommit={onRangeStartChange}
           />
-          <DatePicker
-            size="large"
-            className="flex-1"
-            format={DATE_FORMAT}
+          <span className="date-range-separator">—</span>
+          <DateTextInput
+            value={rangeEnd}
             placeholder={t("date.endPlaceholder")}
-            inputReadOnly={false}
-            allowClear={false}
-            value={toDayjs(rangeEnd)}
-            onChange={(d) => {
-              if (d) onRangeEndChange(d.format(DATE_FORMAT));
-            }}
-            onBlur={(e) => {
-              const parsed = parseDateInput((e.target as HTMLInputElement).value);
-              if (parsed) onRangeEndChange(parsed);
-            }}
+            onCommit={onRangeEndChange}
           />
         </div>
       )}
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Button size="small" onClick={() => applyQuick(quickEnd())}>
-          {t("date.today")}
-        </Button>
-        <Button
-          size="small"
-          onClick={() =>
-            applyQuick(
-              adjustQuickPickForTodayAvailability
-                ? getPreviousTradingDay(quickEnd())
-                : dayjs().subtract(1, "day")
-            )
-          }
-        >
-          {t("date.yesterday")}
-        </Button>
-        <Button
-          size="small"
-          onClick={() => {
-            const end = quickEnd();
-            applyQuick(end.subtract(7, "day"), end);
-          }}
-        >
-          {t("date.last7")}
-        </Button>
-        <Button
-          size="small"
-          onClick={() => {
-            const end = quickEnd();
-            applyQuick(end.subtract(1, "month"), end);
-          }}
-        >
-          {t("date.last1m")}
-        </Button>
+      <div className="quick-pick-row">
+        {quickPicks.map((pick) => (
+          <Button
+            key={pick.key}
+            type="default"
+            className={`quick-pick-button ${isQuickActive(pick) ? "is-active" : ""}`.trim()}
+            aria-pressed={isQuickActive(pick)}
+            onClick={() => applyQuick(pick)}
+          >
+            {pick.label}
+          </Button>
+        ))}
       </div>
-      <Text type="secondary" className="mt-2 block text-xs">
-        {t("date.hint")}
+      <div className="form-hint">
         {mode === "single"
-          ? ` · ${t("date.currentSingle", { date: singleDate })}`
-          : ` · ${t("date.currentRange", { start: rangeStart, end: rangeEnd })}`}
-      </Text>
+          ? t("date.currentSingle", { date: singleDate })
+          : t("date.currentRange", { start: rangeStart, end: rangeEnd })}
+      </div>
     </div>
   );
 }

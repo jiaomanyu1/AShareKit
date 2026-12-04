@@ -1,7 +1,7 @@
 # AShareKit 开发指南
 
 ## 项目概述
-A股历史数据下载工具（Windows桌面版），支持BaoStock和AKShare数据源。
+A股历史数据下载工具（Windows桌面版），数据源使用BaoStock。
 
 ## 技术栈
 - 前端：React + TypeScript + Ant Design + Tailwind CSS
@@ -97,7 +97,7 @@ npm run package:win
 ## CSV格式规范
 - 编码：UTF-8 BOM
 - 换行符：CRLF
-- 表头：date,code,open,high,low,close,preclose,volume,amount,adjustflag,turn,tradestatus,pctChg
+- 表头：date,code,name,open,high,low,close,preclose,volume,amount,adjustflag,turn,tradestatus,pctChg
 
 ## 任务控制
 - 状态文件：backend/data/tmp/{task-id}.status.json

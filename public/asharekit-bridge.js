@@ -1,6 +1,10 @@
 (function () {
   // Browser mode (no pywebview) — use HTTP API via local server
   if (typeof window.pywebview === "undefined") {
+    var apiBase = "/api/";
+    if (location.protocol === "file:" || (location.port && location.port !== "8560")) {
+      apiBase = "http://127.0.0.1:8560/api/";
+    }
     window.asharekit = new Proxy(
       {},
       {
@@ -8,7 +12,7 @@
           if (name === "then") return undefined;
           return function () {
             var args = arguments.length > 0 ? arguments[0] : {};
-            return fetch("/api/" + name, {
+            return fetch(apiBase + name, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(args),

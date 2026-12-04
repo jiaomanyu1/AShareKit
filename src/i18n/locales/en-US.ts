@@ -5,7 +5,24 @@ const enUS: MessageTree = {
     brand: "AShareKit",
     title: "A-Share Historical Data Downloader",
     subtitle:
-      "One-click downloads for non-technical users. Multiple data sources with standardized CSV export for game import."
+      "One-click historical market downloads powered by BaoStock, exported as standardized CSV for game import.",
+    learningOnly: "For learning purposes only",
+    gamePage: "Steam game",
+    gamePageOpenFailed: "Could not open the Steam game page"
+  },
+  layout: {
+    config: "Download setup",
+    configHint: "Source, dates, and scope",
+    launch: "Start download",
+    launchHint: "Review and run the task",
+    status: "Task progress",
+    statusHint: "Live status and output",
+    selection: "Current selection",
+    date: "Dates",
+    source: "Data source",
+    output: "Output location",
+    schedule: "Update schedule",
+    ready: "Ready"
   },
   settings: {
     title: "Settings",
@@ -26,14 +43,19 @@ const enUS: MessageTree = {
   common: {
     settings: "Settings",
     notSet: "Not set",
+    loading: "Loading…",
     calculating: "Calculating…",
     available: "Available",
-    free: "Free"
+    free: "Free",
+    cancel: "Cancel",
+    save: "Save"
   },
   provider: {
     section: "Data source",
     baostock: "BaoStock",
-    test: "Test Connection"
+    test: "Test Connection",
+    testResultOk: "Connected",
+    testResultFail: "Connection Failed"
   },
   date: {
     section: "Download dates",
@@ -72,7 +94,7 @@ const enUS: MessageTree = {
   download: {
     countSection: "Download size",
     stockCount: "Stocks this run: {count}",
-    dataRoot: "Data folder: {path} (relative; a new subfolder is created each run)",
+    dataRoot: "Data folder: {path} (absolute; a new subfolder is created each run)",
     lastOutput: "Latest output: {path}",
     watchlistConfig: "Watchlist",
     groupStockCount: "Stocks in group: {count}",
@@ -83,12 +105,23 @@ const enUS: MessageTree = {
     pause: "Pause",
     resume: "Resume",
     stop: "Stop",
+    resumeSaved: "Unfinished task found",
+    resumeSavedStatus: "Completed {done}/{total}; download can continue from here",
+    resumeSavedAction: "Resume previous task",
     todayAvailable: "✓ Range includes today — {reason}",
-    includesTodayWait: "Range includes today; today's data is not available yet"
+    includesTodayWait: "Range includes today; today's data is not available yet",
+    slowAdvice:
+      "Free data sources can be slow. Prefer watchlists or shorter date ranges, and avoid downloading too much at once."
   },
   task: {
     section: "Task status",
+    processedShort: "Processed",
+    okShort: "OK",
+    skipShort: "Skipped",
+    failShort: "Failed",
+    taskList: "Task list",
     exportLog: "Export log",
+    retryFromLog: "Task logs / retry",
     currentProvider: "Data source: {name}",
     processed: "Processed: {done} / {total}",
     result: "OK: {ok} | Skipped: {skip} | Failed: {fail}",
@@ -100,6 +133,59 @@ const enUS: MessageTree = {
     waitingProgress: "Waiting for first progress update…",
     noDataTitle: "No CSV for these symbols (no data):",
     autoOpen: "Open folder when download completes"
+  },
+  taskLogs: {
+    title: "Task list",
+    subtitle: "Continue unfinished tasks, supplement failed stocks, and manage task records",
+    tasks: "Tasks",
+    pending: "To continue",
+    completed: "Completed",
+    withFailures: "With failures",
+    success: "OK",
+    skipped: "Skipped",
+    failed: "Failed",
+    openFolder: "Log folder",
+    refresh: "Refresh",
+    loadFailed: "Could not read logs",
+    loadFailedWithError: "Could not read logs: {error}",
+    empty: "No download tasks yet",
+    emptyHint: "Each new download appears here so you can continue, supplement, or rename it.",
+    dateSummary: "{count} tasks · {fail} failed",
+    unknownDate: "Unknown date",
+    ok: "OK",
+    skip: "Skipped",
+    fail: "Failed",
+    total: "Total",
+    retry: "Retry failed stocks",
+    retryStarted: "Retry task created for {count} stocks",
+    retryFailed: "This log cannot be retried",
+    retryFailedWithError: "Retry failed: {error}",
+    continue: "Continue task",
+    supplement: "Supplement failures",
+    supplementName: "Supplement · {name}",
+    resumeStarted: "Task resumed",
+    resumeFailed: "This task cannot be resumed",
+    resumeFailedWithError: "Could not resume task: {error}",
+    rename: "Rename",
+    renameRequired: "Task name cannot be empty",
+    renamed: "Task name updated",
+    renameFailed: "Could not rename task",
+    renameFailedWithError: "Could not rename task: {error}",
+    delete: "Delete",
+    deleteTitle: "Delete task",
+    deleteConfirm: "This removes the task record and logs only. Downloaded CSV files are kept.",
+    deleted: "Task deleted",
+    deleteFailed: "Could not delete task",
+    deleteFailedWithError: "Could not delete task: {error}",
+    status: {
+      running: "Downloading",
+      paused: "Paused",
+      stopped: "Continue",
+      success: "Complete",
+      partial: "Partial",
+      failed: "Failed",
+      incomplete: "Incomplete"
+    }
   },
   progress: {
     ready: "Ready. Configure options and start a download.",
@@ -126,26 +212,109 @@ const enUS: MessageTree = {
     paused: "Pause requested",
     resumed: "Task resumed",
     stopped: "Stop requested",
+    stoppedResumable: "Task stopped. Open “Task list” to continue from the last checkpoint.",
+    resuming: "Resuming the previous download…",
+    resumedDownload: "Previous task resumed",
+    resumeFailed: "Failed to resume task: {error}",
     logExported: "Log saved to: {path}",
+    noFailedCodes: "No failed stocks found in this log",
+    logRetryFound: "Found {count} failed stocks; restarting download",
+    logRetryFailed: "Failed to retry from log: {error}",
     downloadDoneOpen: "Download complete — folder opened",
-    noDataCsv: "{count} symbols had no data (no CSV): {lines}",
+    noDataCsv: "{count} symbols did not produce a CSV",
+    noDataCsvIntro:
+      "BaoStock returned no market data for these symbols, so no CSV was created:",
+    noDataCsvCausesTitle: "Common causes",
+    noDataCsvCauseSuspended:
+      "The symbol was suspended or the selected date was not a trading day.",
+    noDataCsvCauseDelisted:
+      "The symbol was delisted or renamed, or is not in BaoStock's current security list.",
+    noDataCsvCauseNotUpdated:
+      "For a recent trading day, BaoStock may not have finished updating its data.",
+    noDataCsvAdvice:
+      "Verify that the symbol is still valid. For a single-day download, try a date range instead, or retry later for recent market data.",
+    noDataCsvMore: "{count} more symbols without data are not shown.",
+    noDataReasonDelisted:
+      "The symbol was not listed on the end date, has been delisted, or is no longer a valid code.",
+    noDataReasonSingle:
+      "No market data was returned for {date}; the symbol may have been suspended, the date may not be a trading day, or there were no trades.",
+    noDataReasonRange:
+      "No market data was returned from {start} to {end}; the symbol may have been suspended or had no trades in this range.",
     taskFailedTitle: "Download task failed",
     downloadFailedTitle: "Some or all downloads failed",
     downloadStallRetryStarted: "Download restarted automatically",
     downloadStallFailedTitle: "Download timed out",
     downloadStallFailedBody:
-      "Still no progress after automatic retries. Your network may be unstable or the current data source may be unavailable. Try again later or switch to “{alt}” (current: {provider}).",
+      "Still no progress after automatic retries. Your network may be unstable or the current data source may be unavailable. Try again later or use another data source (current: {provider}).",
     downloadStallGiveUp: "Download timed out and was stopped. Check your network or try another data source."
   },
   baostock: {
-    scheduleTitle: "BaoStock daily data update times"
+    scheduleTitle: "BaoStock daily data update times",
+    rangeIncludesToday: "Range includes today: {reason}",
+    weekend: "No daily data is published on weekends. Use the most recent trading day.",
+    dailyWait: "Daily bars are published around 17:30; at {time} today's data is not available yet",
+    dailyReady: "Daily bars are updated; today's data is available",
+    minuteWait: "Intraday bars are published around 20:00; at {time} today's data is not available yet",
+    minuteReady: "Intraday bars are updated; today's data is available",
+    countdownReady: "Available shortly",
+    countdownHours: "About {h} hr {m} min",
+    countdownMinutes: "About {m} min",
+    countdownMinute: "About 1 min",
+    schedule: {
+      daily: "Trading day 17:30 — Daily bars available",
+      adjust: "Trading day 18:00 — Adjustment factors available",
+      minute: "Trading day 20:00 — Intraday bars available",
+      finance: "Next calendar day 01:30 — Previous day other financial reports",
+      weekly: "Saturday 17:30 — Weekly bars available",
+      monthly: "1st of month 17:30 — Previous month monthly bars available"
+    }
+  },
+  singleStock: {
+    section: "Single stock",
+    placeholder: "Enter a code or name, e.g. 600000 or Guizhou Moutai",
+    searching: "Searching…",
+    noMatch: "No matches. Check your input",
+    typeToSearch: "Type to search",
+    selected: "Selected: {name} · {code}",
+    hintFormats: "Supports 600000, sh600000, sh.600000, or name search"
   },
   logContext: {
     singleStock: "Single stock",
     singlePrefix: "Single"
   },
   watchlist: {
-    defaultName: "Watchlist 1"
+    defaultName: "Watchlist 1",
+    title: "Watchlist groups",
+    done: "Done",
+    close: "Close",
+    currentCount: "Stocks in current group: {count}",
+    clearSearch: "Clear search",
+    currentGroup: "Current group",
+    newGroup: "New group",
+    newGroupPlaceholder: "e.g. Watchlist 23",
+    addGroup: "Add group",
+    removeGroup: "Delete current group",
+    category: "Stock category",
+    search: "Search name/code",
+    searchPlaceholder: "Type to search, e.g. 600000 / name",
+    refresh: "Refresh all stock names + IDs",
+    selectedHeader: "Left · current group watchlist",
+    candidateHeader: "Right · available stocks",
+    emptySelected: "No stocks have been added to this group",
+    stockName: "Name",
+    code: "Code",
+    action: "Action",
+    remove: "Remove",
+    inLeft: "Added",
+    addLeft: "Add",
+    groupNameRequired: "Enter a group name",
+    groupNameExists: "Group name already exists",
+    atLeastOneGroup: "Keep at least one group",
+    listQueryFailed: "Failed to query stock list",
+    listQueryError: "Stock list query error: {error}",
+    refreshFailed: "Refresh failed",
+    refreshDone: "Stock library refreshed: {count} stocks",
+    refreshError: "Refresh error: {error}"
   }
 };
 

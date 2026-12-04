@@ -1,20 +1,12 @@
 import dayjs, { type Dayjs } from "dayjs";
 import type { BarType } from "../types/asharekit";
+import type { TranslateFn } from "../i18n/translate";
 import { isMinuteBarType } from "./barType";
-
-/** BaoStock 官方数据入库时间说明（展示用） */
-export const BAOSTOCK_UPDATE_SCHEDULE = [
-  "当前交易日 17:30 — 完成日K线数据入库",
-  "当前交易日 18:00 — 完成复权因子数据入库",
-  "当前交易日 20:00 — 完成分钟K线数据入库",
-  "第二自然日 01:30 — 完成前一交易日「其它财务报告数据」入库",
-  "周六 17:30 — 完成周K线数据入库",
-  "每月1号 17:30 — 完成上月月K线数据入库"
-] as const;
 
 export type LatestAvailability = {
   available: boolean;
-  reason: string;
+  reasonKey?: string;
+  reasonVars?: Record<string, string | number>;
   nextAvailableAt?: Dayjs;
 };
 
@@ -39,16 +31,9 @@ export function checkSpecifiedDateDownloadAvailable(
   now: Dayjs = dayjs()
 ): LatestAvailability {
   if (!rangeIncludesToday(startDate, endDate, now)) {
-    return { available: true, reason: "" };
+    return { available: true };
   }
-  const latest = checkLatestDownloadAvailable(barType, now);
-  if (!latest.available) {
-    return {
-      ...latest,
-      reason: `所选日期包含今天，${latest.reason}`
-    };
-  }
-  return latest;
+  return checkLatestDownloadAvailable(barType, now);
 }
 
 /** 上一交易日（跳过周末，不含当日） */
@@ -73,7 +58,7 @@ export function checkLatestDownloadAvailable(barType: BarType, now: Dayjs = dayj
   if (dow === 0 || dow === 6) {
     return {
       available: false,
-      reason: "周末无当日行情入库，请将下载日期改为最近交易日"
+      reasonKey: "baostock.weekend"
     };
   }
 
@@ -85,11 +70,12 @@ export function checkLatestDownloadAvailable(barType: BarType, now: Dayjs = dayj
       const next = now.hour(17).minute(30).second(0).millisecond(0);
       return {
         available: false,
-        reason: `日K线约 17:30 入库，当前 ${now.format("HH:mm")} 暂不可下载当日数据`,
+        reasonKey: "baostock.dailyWait",
+        reasonVars: { time: now.format("HH:mm") },
         nextAvailableAt: next
       };
     }
-    return { available: true, reason: "日K线已更新，可下载当日数据" };
+    return { available: true, reasonKey: "baostock.dailyReady" };
   }
 
   if (isMinuteBarType(barType)) {
@@ -98,31 +84,32 @@ export function checkLatestDownloadAvailable(barType: BarType, now: Dayjs = dayj
       const next = now.hour(20).minute(0).second(0).millisecond(0);
       return {
         available: false,
-        reason: `分钟K线约 20:00 入库，当前 ${now.format("HH:mm")} 暂不可下载当日数据`,
+        reasonKey: "baostock.minuteWait",
+        reasonVars: { time: now.format("HH:mm") },
         nextAvailableAt: next
       };
     }
-    return { available: true, reason: "分钟K线已更新，可下载当日数据" };
+    return { available: true, reasonKey: "baostock.minuteReady" };
   }
 
-  return { available: true, reason: "" };
+  return { available: true };
 }
 
-export function formatCountdown(target: Dayjs, now: Dayjs = dayjs()): string {
+export function formatCountdown(target: Dayjs, now: Dayjs = dayjs(), t?: TranslateFn): string {
   const diff = target.diff(now, "second");
-  if (diff <= 0) return "即将可用";
+  if (diff <= 0) return t ? t("baostock.countdownReady") : "Available soon";
   const h = Math.floor(diff / 3600);
   const m = Math.floor((diff % 3600) / 60);
-  if (h > 0) return `约 ${h} 小时 ${m} 分钟后可用`;
-  if (m > 0) return `约 ${m} 分钟后可用`;
-  return "约 1 分钟内可用";
+  if (h > 0) return t ? t("baostock.countdownHours", { h, m }) : `About ${h}h ${m}m until available`;
+  if (m > 0) return t ? t("baostock.countdownMinutes", { m }) : `About ${m}m until available`;
+  return t ? t("baostock.countdownMinute") : "About 1 minute until available";
 }
 
 export function parseDateInput(text: string | undefined | null): string | null {
   if (!text) return null;
   const raw = text.trim();
   if (!raw) return null;
-  const normalized = raw.replace(/\//g, "-");
+  const normalized = raw.replace(/[./]/g, "-");
   const d = dayjs(normalized, ["YYYY-MM-DD", "YYYYMMDD"], true);
   return d.isValid() ? d.format("YYYY-MM-DD") : null;
 }
