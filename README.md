@@ -143,21 +143,9 @@ docs/                项目文档和多语言介绍
 - 仓库暂未附带可直接下载的正式发布包，发布包需要本地构建或从 Releases 获取。
 - 项目尚未声明开源许可证。在作者补充 `LICENSE` 前，默认保留所有权利。
 
-## 参与贡献
-
-提交问题前，请附上 Windows 版本、操作步骤、任务日志中的关键错误以及可复现的股票代码和日期。提交代码时，请保持现有配色、任务日志格式和 CSV 契约不变，并在提交前执行：
-
-```powershell
-npx tsc --noEmit
-npm run build:web
-```
-
-## 游戏与反馈
+## 游戏
 
 Steam 游戏页面：[炒股养家](https://store.steampowered.com/app/4828080/)
-
-问题与建议请通过 GitHub Issues 提交：
-<https://github.com/jiaomanyu1/AShareKit/issues>
 
 ## 免责声明
 
