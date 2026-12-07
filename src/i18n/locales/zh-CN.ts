@@ -4,7 +4,7 @@ const zhCN: MessageTree = {
   app: {
     brand: "AShareKit",
     title: "A股历史数据下载器",
-    subtitle: "基于 BaoStock 的一键历史行情下载工具，统一导出游戏可导入的标准 CSV。",
+    subtitle: "支持新浪财经与 BaoStock 的一键历史行情下载工具，统一导出标准 CSV。",
     learningOnly: "仅供学习使用",
     gamePage: "Steam 游戏",
     gamePageOpenFailed: "无法打开 Steam 游戏页面"
@@ -50,7 +50,12 @@ const zhCN: MessageTree = {
   },
   provider: {
     section: "数据源选择",
+    sina: "新浪财经",
     baostock: "BaoStock",
+    baostockRules:
+      "BaoStock：每日最多 50,000 次 API 请求，禁止并发连接；本年度冻结时长为累计次数 × 12 小时。释放时间为空时等待 5 分钟后刷新。",
+    sinaRules:
+      "新浪财经：与 BaoStock 相互独立的数据源，不适用 BaoStock 的 50,000 次/日限制和黑名单规则。程序会串行请求并设置最小请求间隔；如返回 403/429 或访问频繁提示，将停止当前任务，可切换数据源或稍后重试。",
     test: "测试连接",
     testResultOk: "已连接",
     testResultFail: "连接失败"
@@ -65,6 +70,7 @@ const zhCN: MessageTree = {
     yesterday: "昨天",
     last7: "近7天",
     last1m: "近1月",
+    allHistory: "全部历史",
     hint: "可直接输入日期，格式 YYYY-MM-DD（如 2025-06-04）",
     currentSingle: "当前：{date}",
     currentRange: "当前：{start} 至 {end}"
@@ -108,7 +114,7 @@ const zhCN: MessageTree = {
     resumeSavedAction: "继续上次任务",
     todayAvailable: "✓ 所选含今天，{reason}",
     includesTodayWait: "所选含今天，当前时段暂不可下载今日数据",
-    slowAdvice: "免费数据源下载速度较慢，建议优先选择自选股或缩小日期范围，单次不要下载过多数据。"
+    slowAdvice: "下载速度可能受数据源和网络影响，建议优先选择自选股或缩小日期范围，单次不要下载过多数据。"
   },
   task: {
     section: "任务状态",
@@ -220,14 +226,14 @@ const zhCN: MessageTree = {
     downloadDoneOpen: "下载完成，已自动打开文件夹",
     noDataCsv: "有 {count} 只股票未生成 CSV",
     noDataCsvIntro:
-      "BaoStock 针对以下股票没有返回任何行情数据，因此没有创建 CSV：",
+      "当前数据源针对以下股票没有返回任何行情数据，因此没有创建 CSV：",
     noDataCsvCausesTitle: "常见原因",
     noDataCsvCauseSuspended:
       "当天停牌、休市，或该股票在所选日期没有成交数据。",
     noDataCsvCauseDelisted:
-      "股票已退市、暂停上市、代码发生变更，或代码不在 BaoStock 的当前证券列表中。",
+      "股票已退市、暂停上市、代码发生变更，或代码不在当前数据源的证券列表中。",
     noDataCsvCauseNotUpdated:
-      "如果选择的是最近交易日，BaoStock 数据可能尚未更新完成。",
+      "如果选择的是最近交易日，当前数据源可能尚未更新完成。",
     noDataCsvAdvice:
       "建议：先核对股票代码是否仍然有效；如果只下载单日，可改用日期范围后重新下载；最近交易日的数据可稍后重试。",
     noDataCsvMore: "另有 {count} 只无数据股票未展开。",

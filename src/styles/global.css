@@ -503,6 +503,13 @@ input:focus-visible {
   color: var(--accent);
 }
 
+.provider-rule-note {
+  margin-top: 6px;
+  color: var(--muted-foreground);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
 .provider-select .ant-select-arrow {
   color: var(--accent);
 }
@@ -552,7 +559,7 @@ input:focus-visible {
 
 .quick-pick-row {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
   margin-top: 7px;
 }

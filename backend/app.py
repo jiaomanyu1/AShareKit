@@ -13,7 +13,9 @@ import time
 import uuid
 import webbrowser
 from datetime import datetime
+from multiprocessing import freeze_support
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
 IS_FROZEN = getattr(sys, "frozen", False)
@@ -43,6 +45,11 @@ try:
 except ImportError:
     baostock = None
 
+try:
+    import requests  # noqa: F401
+except ImportError:
+    requests = None
+
 DIST_DIR = APP_DIR / "dist"
 PUBLIC_DIR = APP_DIR / "public"
 SETTINGS_DIR = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / "AShareKit"
@@ -52,8 +59,12 @@ PORT = int(os.environ.get("ASHAREKIT_PORT", "8560"))
 APP_WINDOW_WIDTH = 1600
 APP_WINDOW_HEIGHT = 900
 APP_WINDOW_TITLE = "AShareKit"
+SINGLE_INSTANCE_MUTEX_NAME = "Local\\AShareKit.SingleInstance"
 BROWSER_PROFILE_DIR = DATA_DIR / "browser-profile"
 STEAM_GAME_URL = "https://store.steampowered.com/app/4828080/"
+_single_instance_handle = None
+_app_window_lock = threading.Lock()
+_last_app_window_launch_at = 0.0
 
 # ponytail: only matches the worker's "<code> failed <reason>" line format; extend when log formats change.
 FAILED_CODE_RE = re.compile(
@@ -585,8 +596,8 @@ class JsApi:
     def _resolve_provider_folder_part(self, payload):
         log_ctx = payload.get("logContext") or {}
         from_ui = log_ctx.get("providerLabel", "") if isinstance(log_ctx, dict) else ""
-        provider_key = str(payload.get("provider", "baostock")).lower()
-        fallback = {"baostock": "BaoStock"}
+        provider_key = str(payload.get("provider", "sina")).lower()
+        fallback = {"sina": "Sina", "baostock": "BaoStock"}
         raw = from_ui or fallback.get(provider_key, provider_key)
         raw = re.sub(r"[（(][^）)]*[）)]", "", raw).strip()
         return self._sanitize_folder_part(raw or "Unknown", 24)
@@ -620,6 +631,38 @@ class JsApi:
             return proc.poll() is None
         return proc.is_alive()
 
+    def _terminate_process_tree(self, proc):
+        """Stop the worker and any child processes it started."""
+        if proc is None:
+            return
+        if sys.platform == "win32" and getattr(proc, "pid", None):
+            try:
+                subprocess.run(
+                    ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    creationflags=subprocess.CREATE_NO_WINDOW,
+                    timeout=10,
+                )
+            except Exception:
+                pass
+            try:
+                proc.wait(timeout=5)
+                return
+            except Exception:
+                pass
+        if hasattr(proc, "terminate"):
+            try:
+                proc.terminate()
+                proc.wait(timeout=5)
+            except Exception:
+                if hasattr(proc, "kill"):
+                    try:
+                        proc.kill()
+                        proc.wait(timeout=5)
+                    except Exception:
+                        pass
+
     def _spawn_python(self, args):
         if IS_FROZEN:
             return subprocess.Popen(
@@ -649,7 +692,7 @@ class JsApi:
         return True
 
     def _load_stock_catalog(self, provider, force_refresh=False):
-        provider = str(provider or "baostock").lower()
+        provider = str(provider or "sina").lower()
         with self._catalog_lock:
             return self._load_stock_catalog_locked(provider, force_refresh)
 
@@ -747,6 +790,14 @@ class JsApi:
             "autoOpenFolder": s.get("autoOpenFolder", True),
         }
 
+    def openAppWindow(self, _payload=None):
+        threading.Thread(
+            target=_activate_or_launch_app_window,
+            name="asharekit-open-window",
+            daemon=True,
+        ).start()
+        return {"ok": True}
+
     def openGamePage(self, _payload=None):
         try:
             if sys.platform == "win32":
@@ -792,7 +843,7 @@ class JsApi:
     def listStocks(self, payload=None):
         if payload is None:
             payload = {}
-        provider = str(payload.get("provider", "baostock")).lower()
+        provider = str(payload.get("provider", "sina")).lower()
         category = str(payload.get("category", "all"))
         query = str(payload.get("query", "")).strip().lower()
         page = max(int(payload.get("page", 1)), 1)
@@ -812,7 +863,7 @@ class JsApi:
     def listCategoryCounts(self, payload=None):
         if payload is None:
             payload = {}
-        provider = str(payload.get("provider", "baostock")).lower()
+        provider = str(payload.get("provider", "sina")).lower()
         force_refresh = bool(payload.get("forceRefresh", False))
         loaded = self._load_stock_catalog(provider, force_refresh=force_refresh)
         if not loaded.get("ok"):
@@ -831,7 +882,7 @@ class JsApi:
     def refreshStocks(self, payload=None):
         if payload is None:
             payload = {}
-        provider = str(payload.get("provider", "baostock")).lower()
+        provider = str(payload.get("provider", "sina")).lower()
         try:
             loaded = self._load_stock_catalog(provider, force_refresh=True)
             if loaded.get("ok"):
@@ -862,7 +913,7 @@ class JsApi:
             args = [script, "--task-id", task_id]
 
             # 从内置缓存获取股票代码列表，worker 不再需要联网查股票列表
-            provider_name = str(payload.get("provider", "baostock")).strip().lower()
+            provider_name = str(payload.get("provider", "sina")).strip().lower()
             category = str(payload.get("category", "all"))
             custom_codes = payload.get("customCodes")
             code_name_map: dict[str, str] = {}
@@ -1019,7 +1070,7 @@ class JsApi:
             except Exception as exc:
                 return {"ok": False, "message": f"Failed to read saved task: {exc}"}
             out_dir = str(meta.get("outDir") or task.get("outDir") or "")
-            provider_name = str(meta.get("provider", "baostock")).strip().lower()
+            provider_name = str(meta.get("provider", "sina")).strip().lower()
             args = [
                 str(ROOT / "task_worker.py"),
                 "--task-id", task_id,
@@ -1127,18 +1178,8 @@ class JsApi:
         tid = str(task_id or self._current_task_id)
         self._write_control(tid, "stop")
         with self._proc_lock:
-            if tid and tid == self._current_task_id and hasattr(self._current_proc, "terminate"):
-                try:
-                    self._current_proc.terminate()
-                    self._current_proc.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    try:
-                        self._current_proc.kill()
-                        self._current_proc.wait(timeout=5)
-                    except Exception:
-                        pass
-                except Exception:
-                    pass
+            if tid and tid == self._current_task_id:
+                self._terminate_process_tree(self._current_proc)
         if tid:
             resume_available = (
                 (TMP_DIR / f"{tid}.codes.json").exists()
@@ -1359,7 +1400,7 @@ class JsApi:
                 "dateRange": date_range,
                 "startDate": start_date,
                 "endDate": end_date,
-                "provider": str(latest.get("provider") or meta.get("provider") or "baostock"),
+                "provider": str(latest.get("provider") or meta.get("provider") or "sina"),
                 "barType": str(latest.get("barType") or meta.get("barType") or "daily"),
                 "outDir": str(
                     status_data.get("outDir")
@@ -1503,7 +1544,7 @@ class JsApi:
             return {"ok": False, "message": "No failed stocks found in this task log."}
 
         provider = str(summary.get("provider") or "baostock").lower()
-        if provider not in {"baostock"}:
+        if provider not in {"sina", "baostock"}:
             provider = "baostock"
         bar_type = str(summary.get("barType") or "daily")
         if bar_type not in {"daily", "5m", "15m", "30m", "60m"}:
@@ -1521,7 +1562,7 @@ class JsApi:
             "endDate": end_date,
             "latestOnly": bool(summary.get("latestOnly")),
             "barType": bar_type,
-            "retry": 2,
+            "retry": 3,
             "delay": 0.2,
             "taskName": task_name or f"Supplement_{source_task}",
             "groupName": f"Supplement_{source_task}",
@@ -1530,7 +1571,7 @@ class JsApi:
                 "dateMode": "single" if start_date == end_date else "range",
                 "categoryLabel": task_name or f"Supplement_{source_task}",
                 "categoryValue": "supplement",
-                "providerLabel": "BaoStock",
+                "providerLabel": "Sina Finance" if provider == "sina" else "BaoStock",
                 "barTypeLabel": bar_type,
                 "autoOpenFolder": True,
                 "dataDir": "",
@@ -1556,7 +1597,7 @@ class JsApi:
     def testProviderConnection(self, payload=None):
         if payload is None:
             payload = {}
-        provider = str(payload.get("provider", "baostock"))
+        provider = str(payload.get("provider", "sina"))
         try:
             from provider_registry import get_provider
             p = get_provider(provider)
@@ -1564,6 +1605,37 @@ class JsApi:
             return {"ok": ok, "message": "Connected to data source" if ok else f"Connection failed: {msg}"}
         except Exception as e:
             return {"ok": False, "message": f"Data source unavailable: {e}"}
+
+
+def _is_loopback_host(hostname: str | None) -> bool:
+    return str(hostname or "").lower() in {"127.0.0.1", "localhost", "::1"}
+
+
+def _is_allowed_browser_origin(origin: str | None) -> bool:
+    if not origin:
+        return True
+    try:
+        parsed = urlsplit(origin)
+        return (
+            parsed.scheme in {"http", "https"}
+            and _is_loopback_host(parsed.hostname)
+            and not parsed.username
+            and not parsed.password
+            and parsed.path in {"", "/"}
+            and not parsed.query
+            and not parsed.fragment
+        )
+    except ValueError:
+        return False
+
+
+def _is_allowed_host_header(value: str | None) -> bool:
+    if not value:
+        return True
+    try:
+        return _is_loopback_host(urlsplit(f"//{value}").hostname)
+    except ValueError:
+        return False
 
 
 def _make_handler(api):
@@ -1579,19 +1651,46 @@ def _make_handler(api):
                 static_dir = APP_DIR
             super().__init__(*args, directory=str(static_dir), **kwargs)
 
+        def end_headers(self):
+            request_path = urlsplit(self.path).path
+            if request_path == "/" or request_path.lower().endswith((".html", ".htm")):
+                self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+                self.send_header("Pragma", "no-cache")
+                self.send_header("Expires", "0")
+            elif request_path.startswith("/assets/"):
+                self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+            elif not request_path.startswith("/api/"):
+                self.send_header("Cache-Control", "no-cache")
+            super().end_headers()
+
         def do_OPTIONS(self):
-            self.send_response(200)
+            if not self._request_is_local():
+                self.send_error(403)
+                return
+            self.send_response(204)
             self._cors()
             self.end_headers()
 
         def do_POST(self):
             if self.path.startswith("/api/"):
+                if not self._request_is_local():
+                    self.send_error(403)
+                    return
                 self._handle_api()
                 return
             self.send_error(404)
 
+        def _request_is_local(self):
+            return (
+                _is_allowed_browser_origin(self.headers.get("Origin"))
+                and _is_allowed_host_header(self.headers.get("Host"))
+            )
+
         def _cors(self):
-            self.send_header("Access-Control-Allow-Origin", "*")
+            origin = self.headers.get("Origin")
+            if origin:
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
 
@@ -1680,6 +1779,142 @@ def _existing_server_ok() -> bool:
             return bool(json.loads(resp.read().decode("utf-8")).get("ok"))
     except Exception:
         return False
+
+
+def _acquire_single_instance_mutex() -> bool:
+    """Return False when another AShareKit process already owns the mutex."""
+    global _single_instance_handle
+    if sys.platform != "win32":
+        return True
+
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateMutexW.argtypes = [
+        ctypes.c_void_p,
+        wintypes.BOOL,
+        wintypes.LPCWSTR,
+    ]
+    kernel32.CreateMutexW.restype = wintypes.HANDLE
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+
+    handle = kernel32.CreateMutexW(None, False, SINGLE_INSTANCE_MUTEX_NAME)
+    if not handle:
+        # Do not block startup if Windows cannot create the mutex.
+        return True
+    if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
+        kernel32.CloseHandle(handle)
+        return False
+    _single_instance_handle = handle
+    return True
+
+
+def _release_single_instance_mutex() -> None:
+    global _single_instance_handle
+    if sys.platform != "win32" or not _single_instance_handle:
+        return
+
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+    kernel32.CloseHandle(_single_instance_handle)
+    _single_instance_handle = None
+
+
+def _activate_existing_app_window() -> bool:
+    if sys.platform != "win32":
+        return False
+
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    matches: list[int] = []
+    enum_proc_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    @enum_proc_type
+    def enum_proc(hwnd, _lparam):
+        if not user32.IsWindowVisible(hwnd):
+            return True
+        title_len = user32.GetWindowTextLengthW(hwnd)
+        if title_len <= 0:
+            return True
+        title = ctypes.create_unicode_buffer(title_len + 1)
+        user32.GetWindowTextW(hwnd, title, title_len + 1)
+        if title.value.strip() == APP_WINDOW_TITLE:
+            matches.append(int(hwnd))
+        return True
+
+    user32.EnumWindows(enum_proc, 0)
+    for hwnd in matches:
+        if user32.IsIconic(hwnd):
+            user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+        user32.BringWindowToTop(hwnd)
+        user32.SetForegroundWindow(hwnd)
+        return True
+    return False
+
+
+def _activate_or_launch_app_window() -> bool:
+    global _last_app_window_launch_at
+    with _app_window_lock:
+        if _activate_existing_app_window():
+            return True
+        # A Chromium window can take a moment to appear. Prevent rapid repeated
+        # launch requests from creating more than one app window.
+        if time.monotonic() - _last_app_window_launch_at < 5.0:
+            return True
+        _last_app_window_launch_at = time.monotonic()
+        if not _launch_app_window(f"http://127.0.0.1:{PORT}/index.html"):
+            return False
+        for _ in range(40):
+            if _activate_existing_app_window():
+                return True
+            time.sleep(0.1)
+        return True
+
+
+def _notify_existing_instance(timeout: float = 5.0) -> bool:
+    """Ask the running instance to restore or reopen its app window."""
+    import urllib.request
+
+    if _activate_existing_app_window():
+        return True
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{PORT}/api/openAppWindow",
+                data=b"{}",
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=1) as resp:
+                if bool(json.loads(resp.read().decode("utf-8")).get("ok")):
+                    return True
+        except Exception:
+            pass
+        time.sleep(0.25)
+    return _activate_existing_app_window()
+
+
+def _show_already_running_message() -> None:
+    if sys.platform != "win32":
+        return
+    import ctypes
+
+    ctypes.windll.user32.MessageBoxW(
+        None,
+        "AShareKit 已经在运行，但无法找到现有窗口。请从任务栏打开，或结束现有 AShareKit.exe 后重试。",
+        APP_WINDOW_TITLE,
+        0x00000040 | 0x00010000,  # MB_ICONINFORMATION | MB_SETFOREGROUND
+    )
 
 
 def _lock_browser_window(root_pid: int) -> None:
@@ -1849,7 +2084,7 @@ def _lock_browser_window(root_pid: int) -> None:
         time.sleep(0.1)
 
 
-def _launch_app_window(url: str) -> None:
+def _launch_app_window(url: str) -> bool:
     browser = find_browser()
     if browser:
         try:
@@ -1874,13 +2109,13 @@ def _launch_app_window(url: str) -> None:
                 name="asharekit-window-lock",
                 daemon=True,
             ).start()
-            return
+            return True
         except Exception:
             pass
     try:
-        webbrowser.open(url)
+        return bool(webbrowser.open(url))
     except Exception:
-        pass
+        return False
 
 
 def main():
@@ -1893,6 +2128,11 @@ def main():
     parser.add_argument("--dev", action="store_true", help="Vite dev mode")
     parser.add_argument("--browser", action="store_true", help="Open browser window")
     args = parser.parse_args()
+
+    if not _acquire_single_instance_mutex():
+        if not _notify_existing_instance():
+            _show_already_running_message()
+        return 0
 
     api = JsApi()
     TMP_DIR.mkdir(parents=True, exist_ok=True)
@@ -1918,9 +2158,9 @@ def main():
             if args.dev:
                 print(f"API server already running: http://127.0.0.1:{PORT}")
                 return 0
-            url = f"http://127.0.0.1:{PORT}/index.html"
-            _launch_app_window(url)
-            print("AShareKit already running, window opened")
+            if not _activate_existing_app_window():
+                _show_already_running_message()
+            print("AShareKit already running; no second window was opened")
             return 0
         print(f"Failed to start API server: {server_errors[0]}", file=sys.stderr)
         return 1
@@ -1962,4 +2202,5 @@ def main():
 
 
 if __name__ == "__main__":
+    freeze_support()
     raise SystemExit(main())

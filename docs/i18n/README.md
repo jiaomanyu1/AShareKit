@@ -38,4 +38,14 @@ AShareKit is available with 31 interface languages. Choose a language below to r
 | 한국어 | [README.ko-KR.md](README.ko-KR.md) |
 | Bahasa Melayu | [README.ms-MY.md](README.ms-MY.md) |
 
+## Data Sources
+
+BaoStock and Sina Finance are independent data sources. BaoStock supports daily and 5, 15, 30, and 60-minute K-lines. Sina Finance currently provides daily K-lines only, with serial requests and rate-limit handling.
+
+## License and Notices
+
+AShareKit is source-available and free for noncommercial learning, research, and personal use only. Commercial use requires prior written permission.
+
+[PolyForm Noncommercial License 1.0.0](../../LICENSE) · [Third-party notices](../../THIRD_PARTY_NOTICES.md)
+
 > For learning and technical research only. This is not investment advice.

@@ -7,6 +7,10 @@ from typing import Iterable
 from core.models import CanonicalBar
 
 
+class ProviderBlockedError(RuntimeError):
+    """Raised when a provider blocks the current IP/account and retrying would make it worse."""
+
+
 class IDataProvider(ABC):
     provider_name: str
 

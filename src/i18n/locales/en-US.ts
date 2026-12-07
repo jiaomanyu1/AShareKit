@@ -5,7 +5,7 @@ const enUS: MessageTree = {
     brand: "AShareKit",
     title: "A-Share Historical Data Downloader",
     subtitle:
-      "One-click historical market downloads powered by BaoStock, exported as standardized CSV for game import.",
+      "One-click historical downloads from Sina Finance or BaoStock, exported as standardized CSV.",
     learningOnly: "For learning purposes only",
     gamePage: "Steam game",
     gamePageOpenFailed: "Could not open the Steam game page"
@@ -52,7 +52,12 @@ const enUS: MessageTree = {
   },
   provider: {
     section: "Data source",
+    sina: "Sina Finance",
     baostock: "BaoStock",
+    baostockRules:
+      "BaoStock: max 50,000 API requests per day, no concurrent connections; annual cooldown is cumulative incidents × 12 hours. If release time is blank, wait 5 minutes and refresh.",
+    sinaRules:
+      "Sina Finance is an independent data source. BaoStock's 50,000/day and blacklist rules do not apply. Requests are serialized and rate-limited; a 403/429 or access-frequency response stops the task so you can switch data sources or retry later.",
     test: "Test Connection",
     testResultOk: "Connected",
     testResultFail: "Connection Failed"
@@ -67,6 +72,7 @@ const enUS: MessageTree = {
     yesterday: "Yesterday",
     last7: "Last 7 days",
     last1m: "Last month",
+    allHistory: "All history",
     hint: "Type a date as YYYY-MM-DD (e.g. 2025-06-04)",
     currentSingle: "Current: {date}",
     currentRange: "Current: {start} to {end}"
@@ -111,7 +117,7 @@ const enUS: MessageTree = {
     todayAvailable: "✓ Range includes today — {reason}",
     includesTodayWait: "Range includes today; today's data is not available yet",
     slowAdvice:
-      "Free data sources can be slow. Prefer watchlists or shorter date ranges, and avoid downloading too much at once."
+      "Download speed depends on the data source and network. Prefer watchlists or shorter date ranges, and avoid downloading too much at once."
   },
   task: {
     section: "Task status",
@@ -223,14 +229,14 @@ const enUS: MessageTree = {
     downloadDoneOpen: "Download complete — folder opened",
     noDataCsv: "{count} symbols did not produce a CSV",
     noDataCsvIntro:
-      "BaoStock returned no market data for these symbols, so no CSV was created:",
+      "The current data source returned no market data for these symbols, so no CSV was created:",
     noDataCsvCausesTitle: "Common causes",
     noDataCsvCauseSuspended:
       "The symbol was suspended or the selected date was not a trading day.",
     noDataCsvCauseDelisted:
-      "The symbol was delisted or renamed, or is not in BaoStock's current security list.",
+      "The symbol was delisted or renamed, or is not in the current data source's security list.",
     noDataCsvCauseNotUpdated:
-      "For a recent trading day, BaoStock may not have finished updating its data.",
+      "For a recent trading day, the current data source may not have finished updating its data.",
     noDataCsvAdvice:
       "Verify that the symbol is still valid. For a single-day download, try a date range instead, or retry later for recent market data.",
     noDataCsvMore: "{count} more symbols without data are not shown.",

@@ -670,6 +670,165 @@ const locales = [
   }
 ];
 
+const sourceNotes = {
+  "en-US":
+    "BaoStock and Sina Finance are independent data sources. BaoStock supports daily and 5, 15, 30, and 60-minute K-lines; Sina Finance currently provides daily K-lines only, with serial requests and rate-limit handling.",
+  "fr-FR":
+    "BaoStock et Sina Finance sont des sources de données indépendantes. BaoStock fournit des K-lines journalières et en 5, 15, 30 et 60 minutes ; Sina Finance fournit actuellement uniquement des K-lines journalières, avec des requêtes sérialisées et la gestion des limitations de débit.",
+  "it-IT":
+    "BaoStock e Sina Finance sono fonti dati indipendenti. BaoStock supporta K-line giornaliere e a 5, 15, 30 e 60 minuti; Sina Finance attualmente fornisce solo K-line giornaliere, con richieste seriali e gestione dei limiti di frequenza.",
+  "de-DE":
+    "BaoStock und Sina Finance sind unabhängige Datenquellen. BaoStock unterstützt tägliche sowie 5-, 15-, 30- und 60-Minuten-K-Linien; Sina Finance bietet derzeit nur tägliche K-Linien mit seriellen Anfragen und Behandlung von Ratenbegrenzungen.",
+  "es-ES":
+    "BaoStock y Sina Finance son fuentes de datos independientes. BaoStock admite velas diarias y de 5, 15, 30 y 60 minutos; Sina Finance actualmente solo ofrece velas diarias, con solicitudes en serie y gestión de límites de frecuencia.",
+  "da-DK":
+    "BaoStock og Sina Finance er uafhængige datakilder. BaoStock understøtter daglige K-linjer samt K-linjer på 5, 15, 30 og 60 minutter; Sina Finance leverer i øjeblikket kun daglige K-linjer med serielle anmodninger og håndtering af hastighedsgrænser.",
+  "uk-UA":
+    "BaoStock і Sina Finance є незалежними джерелами даних. BaoStock підтримує денні K-line та K-line за 5, 15, 30 і 60 хвилин; Sina Finance наразі надає лише денні K-line із послідовними запитами та обробкою обмежень частоти.",
+  "ru-RU":
+    "BaoStock и Sina Finance являются независимыми источниками данных. BaoStock поддерживает дневные K-line и K-line за 5, 15, 30 и 60 минут; Sina Finance сейчас предоставляет только дневные K-line с последовательными запросами и обработкой ограничений частоты.",
+  "bg-BG":
+    "BaoStock и Sina Finance са независими източници на данни. BaoStock поддържа дневни K-line и K-line за 5, 15, 30 и 60 минути; Sina Finance в момента предоставя само дневни K-line с последователни заявки и обработка на ограниченията на честотата.",
+  "hu-HU":
+    "A BaoStock és a Sina Finance független adatforrások. A BaoStock napi, valamint 5, 15, 30 és 60 perces K-line adatokat támogat; a Sina Finance jelenleg csak napi K-line adatokat kínál soros kérésekkel és gyakorisági korlátok kezelésével.",
+  "id-ID":
+    "BaoStock dan Sina Finance adalah sumber data independen. BaoStock mendukung K-line harian serta 5, 15, 30, dan 60 menit; Sina Finance saat ini hanya menyediakan K-line harian, dengan permintaan berurutan dan penanganan batas laju.",
+  "tr-TR":
+    "BaoStock ve Sina Finance bağımsız veri kaynaklarıdır. BaoStock günlük ve 5, 15, 30, 60 dakikalık K-line verilerini destekler; Sina Finance şu anda yalnızca günlük K-line sunar ve istekleri sırayla yürütüp hız sınırlarını yönetir.",
+  "el-GR":
+    "Το BaoStock και το Sina Finance είναι ανεξάρτητες πηγές δεδομένων. Το BaoStock υποστηρίζει ημερήσια K-line και K-line 5, 15, 30 και 60 λεπτών· το Sina Finance προς το παρόν παρέχει μόνο ημερήσια K-line, με σειριακά αιτήματα και διαχείριση ορίων συχνότητας.",
+  "no-NO":
+    "BaoStock og Sina Finance er uavhengige datakilder. BaoStock støtter daglige K-linjer og K-linjer på 5, 15, 30 og 60 minutter; Sina Finance leverer foreløpig bare daglige K-linjer, med serielle forespørsler og håndtering av frekvensgrenser.",
+  "cs-CZ":
+    "BaoStock a Sina Finance jsou nezávislé datové zdroje. BaoStock podporuje denní K-line a K-line za 5, 15, 30 a 60 minut; Sina Finance nyní poskytuje pouze denní K-line se sériovými požadavky a ošetřením limitů frekvence.",
+  "ja-JP":
+    "BaoStock と Sina Finance は独立したデータソースです。BaoStock は日足および 5、15、30、60 分足の K-line に対応し、Sina Finance は現在、日足 K-line のみを提供し、リクエストを直列化してレート制限を処理します。",
+  "pl-PL":
+    "BaoStock i Sina Finance to niezależne źródła danych. BaoStock obsługuje dzienne oraz 5-, 15-, 30- i 60-minutowe K-line; Sina Finance obecnie udostępnia wyłącznie dzienne K-line, wysyłając żądania sekwencyjnie i obsługując limity częstotliwości.",
+  "th-TH":
+    "BaoStock และ Sina Finance เป็นแหล่งข้อมูลอิสระจากกัน BaoStock รองรับ K-line รายวันและ 5, 15, 30, 60 นาที ส่วน Sina Finance ปัจจุบันให้เฉพาะ K-line รายวัน โดยส่งคำขอแบบทีละรายการและจัดการข้อจำกัดอัตราการเรียกใช้งาน",
+  "sv-SE":
+    "BaoStock och Sina Finance är oberoende datakällor. BaoStock stöder dagliga K-linjer samt K-linjer på 5, 15, 30 och 60 minuter; Sina Finance tillhandahåller för närvarande endast dagliga K-linjer, med seriella förfrågningar och hantering av frekvensgränser.",
+  "zh-TW":
+    "BaoStock 與新浪財經是彼此獨立的資料源。BaoStock 支援日線及 5、15、30、60 分鐘 K 線；新浪財經目前僅提供日線，並採用逐筆請求與限流處理。",
+  "ro-RO":
+    "BaoStock și Sina Finance sunt surse de date independente. BaoStock acceptă K-line zilnice și K-line de 5, 15, 30 și 60 de minute; Sina Finance oferă momentan doar K-line zilnice, cu cereri seriale și gestionarea limitelor de frecvență.",
+  "fi-FI":
+    "BaoStock ja Sina Finance ovat toisistaan riippumattomia tietolähteitä. BaoStock tukee päivittäisiä K-line-tietoja sekä 5, 15, 30 ja 60 minuutin K-line-tietoja; Sina Finance tarjoaa tällä hetkellä vain päivittäisiä K-line-tietoja, pyynnöt sarjassa suorittaen ja nopeusrajoitukset huomioiden.",
+  "nl-NL":
+    "BaoStock en Sina Finance zijn onafhankelijke databronnen. BaoStock ondersteunt dagelijkse K-lines en K-lines van 5, 15, 30 en 60 minuten; Sina Finance biedt momenteel alleen dagelijkse K-lines, met seriële verzoeken en verwerking van snelheidslimieten.",
+  "pt-BR":
+    "BaoStock e Sina Finance são fontes de dados independentes. O BaoStock oferece K-lines diários e de 5, 15, 30 e 60 minutos; o Sina Finance atualmente fornece apenas K-lines diários, com solicitações em série e tratamento de limites de requisição.",
+  "pt-PT":
+    "O BaoStock e o Sina Finance são fontes de dados independentes. O BaoStock suporta K-lines diários e de 5, 15, 30 e 60 minutos; o Sina Finance disponibiliza atualmente apenas K-lines diários, com pedidos em série e tratamento de limites de frequência.",
+  "es-419":
+    "BaoStock y Sina Finance son fuentes de datos independientes. BaoStock admite velas diarias y de 5, 15, 30 y 60 minutos; Sina Finance actualmente solo ofrece velas diarias, con solicitudes en serie y gestión de límites de frecuencia.",
+  "vi-VN":
+    "BaoStock và Sina Finance là các nguồn dữ liệu độc lập. BaoStock hỗ trợ K-line hằng ngày và 5, 15, 30, 60 phút; Sina Finance hiện chỉ cung cấp K-line hằng ngày, thực hiện yêu cầu tuần tự và xử lý giới hạn tần suất.",
+  "ar-SA":
+    "يُعد BaoStock وSina Finance مصدرين مستقلين للبيانات. يدعم BaoStock بيانات K-line اليومية وبيانات 5 و15 و30 و60 دقيقة؛ ويوفر Sina Finance حاليًا بيانات K-line اليومية فقط، مع تنفيذ الطلبات بالتتابع ومعالجة حدود معدل الطلب.",
+  "ko-KR":
+    "BaoStock과 Sina Finance는 서로 독립적인 데이터 소스입니다. BaoStock은 일봉과 5분, 15분, 30분, 60분 K-line을 지원하며, Sina Finance는 현재 일봉 K-line만 제공하고 요청을 순차 처리하며 속도 제한을 관리합니다.",
+  "ms-MY":
+    "BaoStock dan Sina Finance ialah sumber data yang berasingan. BaoStock menyokong K-line harian serta 5, 15, 30 dan 60 minit; Sina Finance pada masa ini hanya menyediakan K-line harian, dengan permintaan bersiri dan pengendalian had kadar."
+};
+
+const licenseNotes = {
+  "en-US":
+    "AShareKit is source-available and free for noncommercial learning, research, and personal use only. Commercial sale, paid distribution, or integration into commercial products requires prior written permission.",
+  "fr-FR":
+    "AShareKit est à code source disponible et gratuit uniquement pour un usage non commercial d’apprentissage, de recherche et personnel. Toute vente, distribution payante ou intégration dans un produit commercial exige une autorisation écrite préalable.",
+  "it-IT":
+    "AShareKit è a codice sorgente disponibile e gratuito solo per uso non commerciale di apprendimento, ricerca e personale. Vendita, distribuzione a pagamento o integrazione in prodotti commerciali richiedono un’autorizzazione scritta preventiva.",
+  "de-DE":
+    "AShareKit stellt den Quellcode bereit und ist kostenlos, jedoch nur für nichtkommerzielle Lern-, Forschungs- und persönliche Zwecke. Verkauf, kostenpflichtige Weitergabe oder die Integration in kommerzielle Produkte erfordern eine vorherige schriftliche Genehmigung.",
+  "es-ES":
+    "AShareKit tiene el código fuente disponible y es gratuito únicamente para aprendizaje, investigación y uso personal no comercial. La venta, distribución de pago o integración en productos comerciales requiere autorización escrita previa.",
+  "da-DK":
+    "AShareKit stiller kildekoden til rådighed og er gratis alene til ikke-kommerciel læring, forskning og personlig brug. Salg, betalt distribution eller integration i kommercielle produkter kræver forudgående skriftlig tilladelse.",
+  "uk-UA":
+    "AShareKit має відкритий доступ до вихідного коду та є безкоштовним лише для некомерційного навчання, досліджень і особистого використання. Продаж, платне розповсюдження або інтеграція в комерційні продукти потребують попереднього письмового дозволу.",
+  "ru-RU":
+    "AShareKit предоставляет исходный код и бесплатен только для некоммерческого обучения, исследований и личного использования. Продажа, платное распространение или интеграция в коммерческие продукты требуют предварительного письменного разрешения.",
+  "bg-BG":
+    "AShareKit предоставя достъп до изходния код и е безплатен само за некомерсиално обучение, изследвания и лична употреба. Продажба, платено разпространение или интеграция в комерсиални продукти изискват предварително писмено разрешение.",
+  "hu-HU":
+    "Az AShareKit forráskódja elérhető, és kizárólag nem kereskedelmi tanulási, kutatási és személyes használatra ingyenes. Értékesítéshez, fizetős terjesztéshez vagy kereskedelmi termékbe történő integrációhoz előzetes írásos engedély szükséges.",
+  "id-ID":
+    "AShareKit menyediakan kode sumber dan gratis hanya untuk pembelajaran, penelitian, dan penggunaan pribadi nonkomersial. Penjualan, distribusi berbayar, atau integrasi ke produk komersial memerlukan izin tertulis sebelumnya.",
+  "tr-TR":
+    "AShareKit kaynak kodu erişilebilir olarak sunulur ve yalnızca ticari olmayan öğrenme, araştırma ve kişisel kullanım için ücretsizdir. Satış, ücretli dağıtım veya ticari ürünlere entegrasyon önceden yazılı izin gerektirir.",
+  "el-GR":
+    "Το AShareKit διαθέτει τον πηγαίο κώδικα και είναι δωρεάν μόνο για μη εμπορική μάθηση, έρευνα και προσωπική χρήση. Η πώληση, η επί πληρωμή διανομή ή η ενσωμάτωση σε εμπορικά προϊόντα απαιτούν προηγούμενη γραπτή άδεια.",
+  "no-NO":
+    "AShareKit gjør kildekoden tilgjengelig og er gratis kun for ikke-kommersiell læring, forskning og personlig bruk. Salg, betalt distribusjon eller integrering i kommersielle produkter krever skriftlig tillatelse på forhånd.",
+  "cs-CZ":
+    "AShareKit zpřístupňuje zdrojový kód a je zdarma pouze pro nekomerční studium, výzkum a osobní použití. Prodej, placená distribuce nebo integrace do komerčních produktů vyžadují předchozí písemné svolení.",
+  "ja-JP":
+    "AShareKit はソースコードを公開していますが、無料利用は非商業的な学習、研究、個人利用に限られます。販売、有償配布、商用製品への統合には事前の書面による許可が必要です。",
+  "pl-PL":
+    "AShareKit udostępnia kod źródłowy i jest bezpłatny wyłącznie do niekomercyjnej nauki, badań i użytku osobistego. Sprzedaż, płatna dystrybucja lub integracja z produktami komercyjnymi wymagają uprzedniej pisemnej zgody.",
+  "th-TH":
+    "AShareKit เปิดเผยซอร์สโค้ดและให้ใช้งานฟรีเฉพาะเพื่อการเรียนรู้ การวิจัย และการใช้งานส่วนบุคคลที่ไม่ใช่เชิงพาณิชย์เท่านั้น การขาย การเผยแพร่แบบมีค่าใช้จ่าย หรือการรวมเข้ากับผลิตภัณฑ์เชิงพาณิชย์ต้องได้รับอนุญาตเป็นลายลักษณ์อักษรล่วงหน้า",
+  "sv-SE":
+    "AShareKit tillgängliggör källkoden och är gratis endast för icke-kommersiellt lärande, forskning och personligt bruk. Försäljning, betald distribution eller integration i kommersiella produkter kräver skriftligt tillstånd i förväg.",
+  "zh-TW":
+    "AShareKit 公開原始碼，但僅限非商業的學習、研究與個人使用免費使用。商業銷售、付費散布或整合至商業產品，須事先取得書面授權。",
+  "ro-RO":
+    "AShareKit oferă acces la codul sursă și este gratuit numai pentru învățare, cercetare și uz personal necomercial. Vânzarea, distribuirea contra cost sau integrarea în produse comerciale necesită permisiune scrisă prealabilă.",
+  "fi-FI":
+    "AShareKitin lähdekoodi on saatavilla, ja se on ilmainen vain ei-kaupalliseen oppimiseen, tutkimukseen ja henkilökohtaiseen käyttöön. Myynti, maksullinen jakelu tai kaupallisiin tuotteisiin integrointi edellyttää etukäteen annettua kirjallista lupaa.",
+  "nl-NL":
+    "AShareKit stelt de broncode beschikbaar en is alleen gratis voor niet-commercieel leren, onderzoek en persoonlijk gebruik. Verkoop, betaalde distributie of integratie in commerciële producten vereist voorafgaande schriftelijke toestemming.",
+  "pt-BR":
+    "O AShareKit tem código-fonte disponível e é gratuito somente para aprendizado, pesquisa e uso pessoal não comercial. Venda, distribuição paga ou integração em produtos comerciais exigem autorização escrita prévia.",
+  "pt-PT":
+    "O AShareKit disponibiliza o código-fonte e é gratuito apenas para aprendizagem, investigação e utilização pessoal não comercial. Venda, distribuição paga ou integração em produtos comerciais exigem autorização escrita prévia.",
+  "es-419":
+    "AShareKit tiene el código fuente disponible y es gratuito únicamente para aprendizaje, investigación y uso personal no comercial. La venta, distribución de pago o integración en productos comerciales requiere autorización escrita previa.",
+  "vi-VN":
+    "AShareKit công khai mã nguồn và miễn phí chỉ cho mục đích học tập, nghiên cứu và sử dụng cá nhân phi thương mại. Việc bán, phân phối có thu phí hoặc tích hợp vào sản phẩm thương mại phải có sự cho phép trước bằng văn bản.",
+  "ar-SA":
+    "يتيح AShareKit الوصول إلى الشفرة المصدرية ويُقدَّم مجانًا للتعلم والبحث والاستخدام الشخصي غير التجاري فقط. تتطلب إعادة البيع أو التوزيع المدفوع أو الدمج في منتجات تجارية إذنًا كتابيًا مسبقًا.",
+  "ko-KR":
+    "AShareKit은 소스 코드를 공개하고 비상업적 학습, 연구 및 개인 사용 목적으로만 무료 제공됩니다. 판매, 유료 배포 또는 상업용 제품 통합에는 사전 서면 허가가 필요합니다.",
+  "ms-MY":
+    "AShareKit menyediakan kod sumber dan percuma untuk pembelajaran, penyelidikan dan penggunaan peribadi bukan komersial sahaja. Penjualan, pengedaran berbayar atau penyepaduan ke dalam produk komersial memerlukan kebenaran bertulis terlebih dahulu."
+};
+
+const sectionTitles = {
+  "en-US": ["Data Sources", "License and Notices"],
+  "fr-FR": ["Sources de données", "Licence et mentions"],
+  "it-IT": ["Fonti dei dati", "Licenza e note legali"],
+  "de-DE": ["Datenquellen", "Lizenz und Hinweise"],
+  "es-ES": ["Fuentes de datos", "Licencia y avisos"],
+  "da-DK": ["Datakilder", "Licens og meddelelser"],
+  "uk-UA": ["Джерела даних", "Ліцензія та повідомлення"],
+  "ru-RU": ["Источники данных", "Лицензия и уведомления"],
+  "bg-BG": ["Източници на данни", "Лиценз и уведомления"],
+  "hu-HU": ["Adatforrások", "Licenc és közlemények"],
+  "id-ID": ["Sumber data", "Lisensi dan pemberitahuan"],
+  "tr-TR": ["Veri kaynakları", "Lisans ve bildirimler"],
+  "el-GR": ["Πηγές δεδομένων", "Άδεια και σημειώσεις"],
+  "no-NO": ["Datakilder", "Lisens og merknader"],
+  "cs-CZ": ["Datové zdroje", "Licence a upozornění"],
+  "ja-JP": ["データソース", "ライセンスと注意事項"],
+  "pl-PL": ["Źródła danych", "Licencja i informacje prawne"],
+  "th-TH": ["แหล่งข้อมูล", "สัญญาอนุญาตและประกาศ"],
+  "sv-SE": ["Datakällor", "Licens och meddelanden"],
+  "zh-TW": ["資料來源", "授權與聲明"],
+  "ro-RO": ["Surse de date", "Licență și notificări"],
+  "fi-FI": ["Tietolähteet", "Lisenssi ja ilmoitukset"],
+  "nl-NL": ["Databronnen", "Licentie en kennisgevingen"],
+  "pt-BR": ["Fontes de dados", "Licença e avisos"],
+  "pt-PT": ["Fontes de dados", "Licença e avisos"],
+  "es-419": ["Fuentes de datos", "Licencia y avisos"],
+  "vi-VN": ["Nguồn dữ liệu", "Giấy phép và thông báo"],
+  "ar-SA": ["مصادر البيانات", "الترخيص والإشعارات"],
+  "ko-KR": ["데이터 소스", "라이선스 및 고지"],
+  "ms-MY": ["Sumber data", "Lesen dan notis"]
+};
+
 const downloadLabels = {
   "en-US": "Download the latest release",
   "fr-FR": "Télécharger la dernière version",
@@ -712,6 +871,10 @@ function renderLocale(locale) {
   const features = locale.features.map((item) => `- ${item}`).join("\n");
   const downloadLabel = downloadLabels[locale.code] ?? "Download";
   const sourceLabel = locale.code === "en-US" ? "Source code" : "GitHub";
+  const sourceNote = sourceNotes[locale.code] ?? sourceNotes["en-US"];
+  const licenseNote = licenseNotes[locale.code] ?? licenseNotes["en-US"];
+  const [dataSourcesTitle, licenseTitle] =
+    sectionTitles[locale.code] ?? sectionTitles["en-US"];
 
   return `# AShareKit
 
@@ -726,6 +889,16 @@ ${locale.description}
 ## ${locale.featuresTitle}
 
 ${features}
+
+## ${dataSourcesTitle}
+
+${sourceNote}
+
+## ${licenseTitle}
+
+${licenseNote}
+
+[PolyForm Noncommercial License 1.0.0](../../LICENSE) · [Third-party notices](../../THIRD_PARTY_NOTICES.md)
 
 > ${locale.disclaimer}
 
@@ -750,6 +923,16 @@ function renderIndex() {
 AShareKit is available with 31 interface languages. Choose a language below to read the project introduction.
 
 ${rows}
+
+## Data Sources
+
+BaoStock and Sina Finance are independent data sources. BaoStock supports daily and 5, 15, 30, and 60-minute K-lines. Sina Finance currently provides daily K-lines only, with serial requests and rate-limit handling.
+
+## License and Notices
+
+AShareKit is source-available and free for noncommercial learning, research, and personal use only. Commercial use requires prior written permission.
+
+[PolyForm Noncommercial License 1.0.0](../../LICENSE) · [Third-party notices](../../THIRD_PARTY_NOTICES.md)
 
 > For learning and technical research only. This is not investment advice.
 `;

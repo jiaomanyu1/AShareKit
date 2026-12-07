@@ -143,7 +143,7 @@ function App() {
     [t]
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [provider, setProvider] = useState("baostock");
+  const [provider, setProvider] = useState("sina");
   const [testResult, setTestResult] = useState<"idle" | "testing" | "ok" | "fail">("idle");
   const [category, setCategory] = useState("all");
   const [watchlistGroups, setWatchlistGroups] = useState<WatchlistGroup[]>(() => {
@@ -226,7 +226,10 @@ function App() {
   const taskRunning = Boolean(status?.running || taskBusy);
 
   const providers = useMemo(
-    () => [{ value: "baostock", labelKey: "provider.baostock" as const }],
+    () => [
+      { value: "sina", labelKey: "provider.sina" as const },
+      { value: "baostock", labelKey: "provider.baostock" as const }
+    ],
     []
   );
 
@@ -1026,6 +1029,11 @@ function App() {
                         : t("provider.test")}
                   </Button>
                 </div>
+                {provider === "baostock" ? (
+                  <div className="provider-rule-note">{t("provider.baostockRules")}</div>
+                ) : provider === "sina" ? (
+                  <div className="provider-rule-note">{t("provider.sinaRules")}</div>
+                ) : null}
               </div>
 
               <Suspense
@@ -1388,11 +1396,11 @@ function App() {
           </div>
           <div className="footer-meta">
             <span>
-              {t("layout.schedule")}:
+              {provider === "baostock" ? t("layout.schedule") : t("layout.source")}:
               {" "}
               {provider === "baostock"
                 ? t(isMinuteBarType(barType) ? "baostock.schedule.minute" : "baostock.schedule.daily")
-                : t("common.free")}
+                : t("provider.sina")}
             </span>
             <CheckCircleOutlined />
           </div>

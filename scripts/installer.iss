@@ -3,8 +3,8 @@
 
 #define MyAppName "AShareKit"
 #define MyAppVersion "0.2.0"
-#define MyAppPublisher "WXPro"
-#define MyAppURL "https://github.com/wxpro/asharekit"
+#define MyAppPublisher "jiaomanyu1"
+#define MyAppURL "https://github.com/jiaomanyu1/AShareKit"
 #define MyAppExeName "AShareKit.exe"
 
 [Setup]
@@ -21,6 +21,7 @@ OutputBaseFilename=AShareKit-{#MyAppVersion}-Setup
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\public\icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 PrivilegesRequired=admin
 

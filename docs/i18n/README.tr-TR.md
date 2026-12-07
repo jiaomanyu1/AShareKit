@@ -14,6 +14,16 @@ AShareKit, günlük ve gün içi K-line verilerini indirmek için BaoStock kulla
 - Her görev için bağımsız günlük; devam etme, başarısız verileri yeniden deneme, yeniden adlandırma ve silme.
 - İzleme listeleri, özel tarih aralıkları, UTF-8 BOM CSV dışa aktarma ve 31 arayüz dili.
 
+## Veri kaynakları
+
+BaoStock ve Sina Finance bağımsız veri kaynaklarıdır. BaoStock günlük ve 5, 15, 30, 60 dakikalık K-line verilerini destekler; Sina Finance şu anda yalnızca günlük K-line sunar ve istekleri sırayla yürütüp hız sınırlarını yönetir.
+
+## Lisans ve bildirimler
+
+AShareKit kaynak kodu erişilebilir olarak sunulur ve yalnızca ticari olmayan öğrenme, araştırma ve kişisel kullanım için ücretsizdir. Satış, ücretli dağıtım veya ticari ürünlere entegrasyon önceden yazılı izin gerektirir.
+
+[PolyForm Noncommercial License 1.0.0](../../LICENSE) · [Third-party notices](../../THIRD_PARTY_NOTICES.md)
+
 > Yalnızca öğrenme ve teknik araştırma içindir. Yatırım tavsiyesi değildir; borsaların ve veri sağlayıcıların resmi bilgileri geçerlidir.
 
 [Tam belgeleri Basitleştirilmiş Çince olarak okuyun](../../README.md)

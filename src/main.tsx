@@ -4,6 +4,20 @@ import App from "./App";
 import { I18nProvider } from "./i18n/I18nProvider";
 import "./styles/global.css";
 
+const PRELOAD_RELOAD_KEY = "asharekit.preloadReloadAt";
+const PRELOAD_RELOAD_COOLDOWN_MS = 30_000;
+
+window.addEventListener("vite:preloadError", (event) => {
+  const lastReloadAt = Number(window.sessionStorage.getItem(PRELOAD_RELOAD_KEY) || 0);
+  if (Date.now() - lastReloadAt < PRELOAD_RELOAD_COOLDOWN_MS) {
+    return;
+  }
+
+  event.preventDefault();
+  window.sessionStorage.setItem(PRELOAD_RELOAD_KEY, String(Date.now()));
+  window.location.reload();
+});
+
 window.addEventListener("error", (event) => {
   const msg = event.error ? `${event.error.message}\n${event.error.stack}` : event.message;
   document.getElementById("root")!.textContent = msg;

@@ -14,6 +14,16 @@ AShareKit menggunakan BaoStock untuk mengunduh data K-line harian dan intraday. 
 - Log terpisah untuk setiap tugas, ditambah lanjutkan, coba ulang data gagal, ganti nama, dan hapus.
 - Daftar pantau, rentang tanggal kustom, ekspor CSV UTF-8 BOM, dan 31 bahasa antarmuka.
 
+## Sumber data
+
+BaoStock dan Sina Finance adalah sumber data independen. BaoStock mendukung K-line harian serta 5, 15, 30, dan 60 menit; Sina Finance saat ini hanya menyediakan K-line harian, dengan permintaan berurutan dan penanganan batas laju.
+
+## Lisensi dan pemberitahuan
+
+AShareKit menyediakan kode sumber dan gratis hanya untuk pembelajaran, penelitian, dan penggunaan pribadi nonkomersial. Penjualan, distribusi berbayar, atau integrasi ke produk komersial memerlukan izin tertulis sebelumnya.
+
+[PolyForm Noncommercial License 1.0.0](../../LICENSE) · [Third-party notices](../../THIRD_PARTY_NOTICES.md)
+
 > Hanya untuk pembelajaran dan penelitian teknis. Ini bukan nasihat investasi; informasi resmi dari bursa dan penyedia data yang berlaku.
 
 [Baca dokumentasi lengkap dalam bahasa Mandarin Sederhana](../../README.md)

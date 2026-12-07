@@ -14,6 +14,16 @@ AShareKit lädt mit BaoStock tägliche und untertägige K-Linien-Daten herunter.
 - Eigenes Protokoll für jede Aufgabe sowie Fortsetzen, Wiederholen fehlgeschlagener Daten, Umbenennen und Löschen.
 - Watchlists, benutzerdefinierte Datumsbereiche, CSV-Export mit UTF-8 BOM und 31 Oberflächensprachen.
 
+## Datenquellen
+
+BaoStock und Sina Finance sind unabhängige Datenquellen. BaoStock unterstützt tägliche sowie 5-, 15-, 30- und 60-Minuten-K-Linien; Sina Finance bietet derzeit nur tägliche K-Linien mit seriellen Anfragen und Behandlung von Ratenbegrenzungen.
+
+## Lizenz und Hinweise
+
+AShareKit stellt den Quellcode bereit und ist kostenlos, jedoch nur für nichtkommerzielle Lern-, Forschungs- und persönliche Zwecke. Verkauf, kostenpflichtige Weitergabe oder die Integration in kommerzielle Produkte erfordern eine vorherige schriftliche Genehmigung.
+
+[PolyForm Noncommercial License 1.0.0](../../LICENSE) · [Third-party notices](../../THIRD_PARTY_NOTICES.md)
+
 > Nur für Lern- und technische Forschungszwecke. Dies ist keine Anlageberatung; offizielle Informationen von Börsen und Datenanbietern haben Vorrang.
 
 [Vollständige Dokumentation auf vereinfachtem Chinesisch lesen](../../README.md)

@@ -227,7 +227,11 @@ export default function TaskLogModal({ open, onClose, onRetryStarted }: Props) {
                     {dateItems.map((item) => {
                       const isRetrying = retryingLog === item.fileName;
                       const providerLabel =
-                        item.provider === "baostock" ? "BaoStock" : item.provider;
+                        item.provider === "baostock"
+                          ? "BaoStock"
+                          : item.provider === "sina"
+                            ? "Sina Finance"
+                            : item.provider;
                       const barTypeLabel = BAR_TYPE_KEYS[item.barType]
                         ? t(BAR_TYPE_KEYS[item.barType])
                         : item.barType;

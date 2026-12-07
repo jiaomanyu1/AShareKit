@@ -363,7 +363,11 @@ export default function TaskManagerModal({ open, onClose, onTaskStarted }: Props
                       const renameBusy = busyAction === `${item.taskId}:rename`;
                       const actionBusy = Boolean(busyAction);
                       const providerLabel =
-                        item.provider === "baostock" ? "BaoStock" : item.provider;
+                        item.provider === "baostock"
+                          ? "BaoStock"
+                          : item.provider === "sina"
+                            ? "Sina Finance"
+                            : item.provider;
                       const barTypeLabel = BAR_TYPE_KEYS[item.barType]
                         ? t(BAR_TYPE_KEYS[item.barType])
                         : item.barType;

@@ -10,7 +10,7 @@ from task_worker import in_category, normalize_code
 
 def parse_args(args: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="AShareKit stocks query")
-    parser.add_argument("--provider", default="baostock")
+    parser.add_argument("--provider", default="sina")
     parser.add_argument("--category", default="all", help="all/mainboard/chinext/star")
     parser.add_argument("--query", default="", help="match stock name or code (supports 600519 / sh.600519, etc.)")
     parser.add_argument("--page", type=int, default=1)

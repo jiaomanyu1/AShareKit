@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import tempfile
 import time
 from dataclasses import asdict, dataclass, field
@@ -11,6 +12,7 @@ from pathlib import Path
 
 from core.csv_writer import write_stock_csv
 from provider_registry import get_provider
+from providers.base import IDataProvider, ProviderBlockedError
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
@@ -47,10 +49,17 @@ BAR_TYPE_LABELS = {
 }
 
 PROVIDER_LABELS = {
-    "baostock": "BaoStock (free)",
+    "sina": "Sina Finance",
+    "baostock": "BaoStock",
 }
 
 NO_DATA_DETAIL_CAP = 200
+MIN_REQUEST_DELAY_SECONDS = 0.2
+RETRY_BACKOFF_CAP_SECONDS = 30.0
+COMPLETION_VERSION = 2
+TASK_LOG_FAIL_RE = re.compile(
+    r"(?im)^\s*((?:sh|sz|bj)[._]\d{6}|\d{6})\s+failed\b"
+)
 
 CATEGORY_LABELS = {
     "all": "All A-shares",
@@ -80,6 +89,8 @@ class TaskStatus:
     finished: bool = False
     failed: bool = False
     resumeAvailable: bool = False
+    completed_codes: list[str] = field(default_factory=list)
+    completion_version: int = COMPLETION_VERSION
 
 
 def no_data_reason(
@@ -116,7 +127,7 @@ def format_task_done_message(task: TaskStatus) -> str:
 def parse_args(args: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="AShareKit task worker")
     parser.add_argument("--task-id", required=True)
-    parser.add_argument("--provider", default="baostock")
+    parser.add_argument("--provider", default="sina")
     parser.add_argument("--category", default="all")
     parser.add_argument("--custom-codes", default="")
     parser.add_argument("--codes-file", default="", help="stock code list file (JSON array) to avoid long command lines")
@@ -125,7 +136,7 @@ def parse_args(args: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--end", default="")
     # limit=0 means unlimited (count determined by category result)
     parser.add_argument("--limit", type=int, default=0)
-    parser.add_argument("--retry", type=int, default=2)
+    parser.add_argument("--retry", type=int, default=3)
     parser.add_argument("--delay", type=float, default=0.2)
     parser.add_argument("--out-dir", default="")
     parser.add_argument("--bar-type", default="daily", choices=["daily", "5m", "15m", "30m", "60m"])
@@ -186,6 +197,8 @@ def load_status(task_id: str) -> TaskStatus | None:
             finished=bool(data.get("finished", False)),
             failed=bool(data.get("failed", False)),
             resumeAvailable=bool(data.get("resumeAvailable", False)),
+            completed_codes=list(data.get("completed_codes") or data.get("completedCodes") or []),
+            completion_version=int(data.get("completion_version", 0) or 0),
         )
     except (TypeError, ValueError):
         return None
@@ -243,6 +256,37 @@ def write_log(line: str) -> None:
         f.write(line + "\n")
 
 
+def _switch_blocked_provider(
+    provider: IDataProvider,
+    session_open: bool,
+    bar_type: str,
+    reason: str = "",
+) -> tuple[IDataProvider, bool]:
+    detail = str(reason or "provider unavailable").strip()
+    if provider.provider_name != "baostock":
+        raise ProviderBlockedError(
+            f"{provider.provider_name} is unavailable; retrying would make the block worse. {detail}"
+        )
+    if bar_type != "daily":
+        raise ProviderBlockedError(
+            f"BaoStock is unavailable: {detail} Sina fallback supports daily bars only, "
+            "so this minute-bar task was stopped. Switch the bar type to Daily and run again."
+        )
+
+    if session_open:
+        try:
+            provider.end_session()
+        except Exception:
+            pass
+
+    fallback = get_provider("sina")
+    fallback.begin_session()
+    write_log(
+        f"[Fallback] BaoStock unavailable ({detail}); switched to Sina Finance."
+    )
+    return fallback, True
+
+
 def load_ui_meta(path: str) -> dict:
     if not path:
         return {}
@@ -286,6 +330,34 @@ def _codes_file_preview(args: argparse.Namespace) -> list[str]:
     if not isinstance(raw, list):
         return []
     return _normalize_many(raw)
+
+
+def _mark_completed(task: TaskStatus, completed_codes: set[str], code: str) -> None:
+    if code in completed_codes:
+        return
+    completed_codes.add(code)
+    task.completed_codes.append(code)
+
+
+def _failed_codes_from_task_logs(task_id: str) -> set[str]:
+    """Find failed codes recorded by old versions that marked failures complete."""
+    if not LOG_DIR.exists():
+        return set()
+    marker = f"task_id={task_id}"
+    failed_codes: set[str] = set()
+    for path in LOG_DIR.glob("*.log"):
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if marker not in text:
+            continue
+        failed_codes.update(
+            normalize_code(match.group(1))
+            for match in TASK_LOG_FAIL_RE.finditer(text)
+        )
+    failed_codes.discard("")
+    return failed_codes
 
 
 def _describe_scope(args: argparse.Namespace, ui_meta: dict) -> str:
@@ -365,7 +437,7 @@ def format_task_start_lines(args: argparse.Namespace, ui_meta: dict) -> list[str
             f"  Data root: {log_ctx.get('dataDir', '(not reported)')}",
             f"  Auto open folder after download: {'yes' if log_ctx.get('autoOpenFolder') else 'no'}",
             "[Background task parameters]",
-            f"  category={args.category}  limit={args.limit or 'unlimited'}  retry={args.retry}  delay={args.delay}s",
+            f"  category={args.category}  limit={args.limit or 'unlimited'}  retry={args.retry}  delay={max(MIN_REQUEST_DELAY_SECONDS, args.delay)}s",
             f"  latest_only={args.latest}  custom_codes_count={len(custom_codes)}",
             "-" * 72,
         ]
@@ -415,11 +487,19 @@ def run(raw_args: list[str] | None = None) -> int:
     out_dir = Path(args.out_dir).expanduser() if args.out_dir else OUT_DIR
 
     resume_offset = 0
+    completed_codes: set[str] = set()
     if args.resume:
         task = load_status(args.task_id)
         if task is None:
             raise RuntimeError("Saved task status is missing; cannot resume.")
         resume_offset = max(0, int(task.processed))
+        completed_codes = {
+            normalize_code(str(code))
+            for code in task.completed_codes
+            if str(code).strip()
+        }
+        task.fail = 0
+        task.failReason = ""
         task.message = f"Resuming task from {resume_offset}/{task.total}..."
     else:
         task = TaskStatus(
@@ -446,8 +526,6 @@ def run(raw_args: list[str] | None = None) -> int:
     session_open = False
     try:
         provider = get_provider(args.provider)
-        provider.begin_session()
-        session_open = True
 
         # Custom code mode: codes come from the local cache; skip health check / listing query
         custom_codes = _normalize_many(args.custom_codes.split(","))
@@ -497,7 +575,15 @@ def run(raw_args: list[str] | None = None) -> int:
             should_stop, _ = check_control_and_update(task, args.task_id)
             if should_stop:
                 return 0
-            stock_rows = provider.list_codes_with_name(end_date)
+            try:
+                provider.begin_session()
+                session_open = True
+                stock_rows = provider.list_codes_with_name(end_date)
+            except ProviderBlockedError as exc:
+                provider, session_open = _switch_blocked_provider(
+                    provider, session_open, args.bar_type, str(exc)
+                )
+                stock_rows = provider.list_codes_with_name(end_date)
             all_codes: list[str] = []
             for row in stock_rows:
                 code = str(row.get("code") or "").strip()
@@ -519,10 +605,28 @@ def run(raw_args: list[str] | None = None) -> int:
         task.total = len(codes)
         resume_offset = min(resume_offset, task.total)
         if args.resume:
-            task.processed = resume_offset
-            task.percent = round((resume_offset / max(task.total, 1)) * 100, 2)
-            task.message = f"Resuming task from {resume_offset}/{task.total}..."
+            # Legacy tasks only stored a processed offset. New tasks store exact
+            # completed codes so only unfinished stocks are retried.
+            if not completed_codes and resume_offset:
+                completed_codes.update(codes[:resume_offset])
+            completed_codes.intersection_update(codes)
+            if task.completion_version < COMPLETION_VERSION:
+                old_failed_codes = _failed_codes_from_task_logs(args.task_id)
+                recovered_codes = sorted(completed_codes & old_failed_codes)
+                if recovered_codes:
+                    completed_codes.difference_update(recovered_codes)
+                    write_log(
+                        "[Resume migration] Failure codes restored to pending: "
+                        + ", ".join(recovered_codes)
+                    )
+                task.completion_version = COMPLETION_VERSION
+            task.completed_codes = [code for code in codes if code in completed_codes]
+            task.processed = len(task.completed_codes)
+            task.percent = round((task.processed / max(task.total, 1)) * 100, 2)
+            task.message = f"Resuming task from {task.processed}/{task.total}..."
         else:
+            completed_codes.clear()
+            task.completed_codes = []
             task.message = f"Task initialized: {len(codes)} stocks in total"
         write_status(args.task_id, task)
         write_log(f"[Task ready] Actual stocks to download: {len(codes)}, category={args.category}")
@@ -532,27 +636,56 @@ def run(raw_args: list[str] | None = None) -> int:
             return 0
 
         fail_reasons: dict[str, int] = {}
+        pending_count = sum(1 for code in codes if code not in completed_codes)
+        request_delay = max(MIN_REQUEST_DELAY_SECONDS, float(args.delay))
+        retry_count = max(0, int(args.retry))
+        write_log(
+            f"[Download mode] sequential=true, pending={pending_count}, "
+            f"completed={len(completed_codes)}, delay={request_delay:.2f}s, "
+            f"retries={retry_count}"
+        )
+
+        if pending_count and not session_open:
+            try:
+                provider.begin_session()
+                session_open = True
+            except ProviderBlockedError as exc:
+                provider, session_open = _switch_blocked_provider(
+                    provider, session_open, args.bar_type, str(exc)
+                )
+
         for idx, code in enumerate(codes, start=1):
             while True:
                 should_stop, cmd = check_control_and_update(task, args.task_id)
                 if should_stop:
+                    task.resumeAvailable = True
+                    write_status(args.task_id, task)
                     return 0
                 if cmd == "pause":
                     continue
                 break
-            if idx <= resume_offset:
+            if code in completed_codes:
                 continue
 
-            task.message = f"Downloading {code} ({idx}/{len(codes)})"
-            task.percent = round(((idx - 1) / max(task.total, 1)) * 100, 2)
+            task.message = f"Downloading {code} sequentially ({idx}/{len(codes)})"
+            task.percent = round(
+                (len(completed_codes) / max(task.total, 1)) * 100, 2
+            )
             write_status_throttled(args.task_id, task)
+            stock_started = time.monotonic()
+            last_error = ""
+            completed = False
+
             attempt = 0
-            done = False
-            while attempt <= args.retry and not done:
-                attempt += 1
+            while attempt <= retry_count:
                 try:
-                    bars = provider.fetch_kline(code, start_date, end_date, args.bar_type)
-                    rows = write_stock_csv(out_dir, code, bars, code_name_map.get(code, code))
+                    bars = provider.fetch_kline(
+                        code, start_date, end_date, args.bar_type
+                    )
+                    rows = write_stock_csv(
+                        out_dir, code, bars, code_name_map.get(code, code)
+                    )
+                    _mark_completed(task, completed_codes, code)
                     task.processed += 1
                     if rows == 0:
                         task.skip += 1
@@ -561,29 +694,86 @@ def run(raw_args: list[str] | None = None) -> int:
                         )
                         task.noDataCount += 1
                         if len(task.noDataDetails) < NO_DATA_DETAIL_CAP:
-                            task.noDataDetails.append({"code": code, "reason": reason})
-                        write_log(f"{code} no data: {reason}")
+                            task.noDataDetails.append(
+                                {"code": code, "reason": reason}
+                            )
+                        write_log(
+                            f"{code} no data: {reason} "
+                            f"({time.monotonic() - stock_started:.2f}s)"
+                        )
                     else:
                         task.ok += 1
-                        write_log(f"{code} OK {rows} rows")
-                    done = True
+                        write_log(
+                            f"{code} OK {rows} rows "
+                            f"({time.monotonic() - stock_started:.2f}s)"
+                        )
+                    completed = True
+                    break
+                except ProviderBlockedError as exc:
+                    reason = str(exc).strip() or repr(exc)
+                    provider, session_open = _switch_blocked_provider(
+                        provider, session_open, args.bar_type, reason
+                    )
+                    last_error = f"BaoStock unavailable: {reason}; switched to Sina Finance"
+                    write_log(
+                        f"{code} switched providers after BaoStock became unavailable; "
+                        "retrying the stock immediately"
+                    )
+                    continue
                 except Exception as exc:
-                    if attempt > args.retry:
-                        task.processed += 1
-                        task.fail += 1
-                        reason = str(exc).strip() or repr(exc)
-                        fail_reasons[reason] = fail_reasons.get(reason, 0) + 1
-                        write_log(f"{code} failed {exc}")
-                        done = True
-                    else:
-                        task.message = f"Retrying {code} ({attempt}/{args.retry})"
-                        write_status_throttled(args.task_id, task)
-                        write_log(f"{code} retry {attempt}/{args.retry}: {exc}")
-                        time.sleep(args.delay)
+                    last_error = str(exc).strip() or repr(exc)
+                    attempt += 1
+                    if attempt > retry_count:
+                        break
+                    wait_seconds = min(
+                        request_delay * (2**attempt),
+                        RETRY_BACKOFF_CAP_SECONDS,
+                    )
+                    task.message = (
+                        f"Retrying {code} in {wait_seconds:.1f}s "
+                        f"({attempt + 1}/{retry_count})"
+                    )
+                    write_status(args.task_id, task)
+                    write_log(
+                        f"{code} retry {attempt}/{retry_count} "
+                        f"after {wait_seconds:.1f}s: {last_error}"
+                    )
+                    time.sleep(wait_seconds)
+
+            if not completed:
+                task.fail += 1
+                task.failReason = last_error
+                fail_reasons[last_error] = fail_reasons.get(last_error, 0) + 1
+                task.percent = round(
+                    (len(completed_codes) / max(task.total, 1)) * 100, 2
+                )
+                task.message = (
+                    f"Stopped at {code}; it remains pending and will be retried "
+                    "when the task is resumed."
+                )
+                task.resumeAvailable = True
+                write_status(args.task_id, task)
+                write_log(
+                    f"{code} failed after {retry_count + 1} attempt(s): "
+                    f"{last_error}; task stopped without marking it completed"
+                )
+                raise RuntimeError(
+                    f"{code} failed after {retry_count + 1} attempt(s); "
+                    "the stock remains pending and the task can be resumed"
+                )
+
             task.percent = round((task.processed / max(task.total, 1)) * 100, 2)
             task.message = f"Completed {code} ({task.processed}/{task.total})"
-            write_status_throttled(args.task_id, task)
-            time.sleep(args.delay)
+            write_status(args.task_id, task)
+            if idx < len(codes) or len(completed_codes) < task.total:
+                time.sleep(request_delay)
+
+        remaining_codes = [code for code in codes if code not in completed_codes]
+        if remaining_codes:
+            raise RuntimeError(
+                f"{len(remaining_codes)} stocks remain pending; "
+                "the task cannot be marked complete"
+            )
 
         task.running = False
         task.finished = True
@@ -600,6 +790,11 @@ def run(raw_args: list[str] | None = None) -> int:
         task.failReason = str(exc).strip() or repr(exc)
         task.message = f"Task failed: {exc}"
         task.percent = round((task.processed / max(task.total, 1)) * 100, 2)
+        task.resumeAvailable = bool(
+            task.total > len(task.completed_codes)
+            and (TMP_DIR / f"{args.task_id}.codes.json").exists()
+            and (TMP_DIR / f"{args.task_id}.meta.json").exists()
+        )
         write_status(args.task_id, task)
         write_log(f"[Task failed] {exc}")
         write_log("=" * 72)

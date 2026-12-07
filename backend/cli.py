@@ -15,7 +15,7 @@ RUNTIME_LOG = LOG_DIR / "runtime.log"
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="AShareKit backend downloader")
-    parser.add_argument("--provider", default="baostock", help="data source: baostock")
+    parser.add_argument("--provider", default="sina", help="data source: sina or baostock")
     parser.add_argument("--latest", action="store_true", help="download the latest data for today")
     parser.add_argument("--start", default="", help="start date YYYY-MM-DD")
     parser.add_argument("--end", default="", help="end date YYYY-MM-DD")

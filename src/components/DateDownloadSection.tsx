@@ -11,6 +11,7 @@ import {
 } from "../utils/baostockSchedule";
 
 const DATE_FORMAT = "YYYY-MM-DD";
+const ALL_HISTORY_START = "1990-01-01";
 
 type DateMode = "single" | "range";
 
@@ -106,6 +107,14 @@ export default function DateDownloadSection({
         key: "last1m",
         label: t("date.last1m"),
         start: end.subtract(1, "month"),
+        end,
+        singleDate: end,
+        rangePreset: true
+      },
+      {
+        key: "allHistory",
+        label: t("date.allHistory"),
+        start: dayjs(ALL_HISTORY_START, DATE_FORMAT),
         end,
         singleDate: end,
         rangePreset: true

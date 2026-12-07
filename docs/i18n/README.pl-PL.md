@@ -14,6 +14,16 @@ AShareKit korzysta z BaoStock do pobierania dziennych i śróddziennych danych K
 - Osobny dziennik każdego zadania, a także wznawianie, ponawianie nieudanych danych, zmiana nazwy i usuwanie.
 - Listy obserwowanych akcji, własne zakresy dat, eksport CSV UTF-8 BOM i 31 języków interfejsu.
 
+## Źródła danych
+
+BaoStock i Sina Finance to niezależne źródła danych. BaoStock obsługuje dzienne oraz 5-, 15-, 30- i 60-minutowe K-line; Sina Finance obecnie udostępnia wyłącznie dzienne K-line, wysyłając żądania sekwencyjnie i obsługując limity częstotliwości.
+
+## Licencja i informacje prawne
+
+AShareKit udostępnia kod źródłowy i jest bezpłatny wyłącznie do niekomercyjnej nauki, badań i użytku osobistego. Sprzedaż, płatna dystrybucja lub integracja z produktami komercyjnymi wymagają uprzedniej pisemnej zgody.
+
+[PolyForm Noncommercial License 1.0.0](../../LICENSE) · [Third-party notices](../../THIRD_PARTY_NOTICES.md)
+
 > Wyłącznie do nauki i badań technicznych. To nie jest porada inwestycyjna; obowiązują oficjalne informacje giełd i dostawców danych.
 
 [Przeczytaj pełną dokumentację w uproszczonym chińskim](../../README.md)

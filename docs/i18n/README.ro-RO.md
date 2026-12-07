@@ -14,6 +14,16 @@ AShareKit folosește BaoStock pentru a descărca date K-line zilnice și intrazi
 - Jurnal separat pentru fiecare sarcină, plus reluare, reîncercare pentru datele eșuate, redenumire și ștergere.
 - Liste de urmărire, intervale de date personalizate, export CSV UTF-8 BOM și 31 de limbi pentru interfață.
 
+## Surse de date
+
+BaoStock și Sina Finance sunt surse de date independente. BaoStock acceptă K-line zilnice și K-line de 5, 15, 30 și 60 de minute; Sina Finance oferă momentan doar K-line zilnice, cu cereri seriale și gestionarea limitelor de frecvență.
+
+## Licență și notificări
+
+AShareKit oferă acces la codul sursă și este gratuit numai pentru învățare, cercetare și uz personal necomercial. Vânzarea, distribuirea contra cost sau integrarea în produse comerciale necesită permisiune scrisă prealabilă.
+
+[PolyForm Noncommercial License 1.0.0](../../LICENSE) · [Third-party notices](../../THIRD_PARTY_NOTICES.md)
+
 > Numai pentru învățare și cercetare tehnică. Acesta nu este sfat de investiții; informațiile oficiale ale burselor și furnizorilor de date au prioritate.
 
 [Citiți documentația completă în chineză simplificată](../../README.md)
