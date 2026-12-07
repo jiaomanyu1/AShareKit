@@ -52,10 +52,6 @@ const zhCN: MessageTree = {
     section: "数据源选择",
     sina: "新浪财经",
     baostock: "BaoStock",
-    baostockRules:
-      "BaoStock：每日最多 50,000 次 API 请求，禁止并发连接；本年度冻结时长为累计次数 × 12 小时。释放时间为空时等待 5 分钟后刷新。",
-    sinaRules:
-      "新浪财经：与 BaoStock 相互独立的数据源，不适用 BaoStock 的 50,000 次/日限制和黑名单规则。程序会串行请求并设置最小请求间隔；如返回 403/429 或访问频繁提示，将停止当前任务，可切换数据源或稍后重试。",
     test: "测试连接",
     testResultOk: "已连接",
     testResultFail: "连接失败"

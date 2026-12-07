@@ -54,10 +54,6 @@ const enUS: MessageTree = {
     section: "Data source",
     sina: "Sina Finance",
     baostock: "BaoStock",
-    baostockRules:
-      "BaoStock: max 50,000 API requests per day, no concurrent connections; annual cooldown is cumulative incidents × 12 hours. If release time is blank, wait 5 minutes and refresh.",
-    sinaRules:
-      "Sina Finance is an independent data source. BaoStock's 50,000/day and blacklist rules do not apply. Requests are serialized and rate-limited; a 403/429 or access-frequency response stops the task so you can switch data sources or retry later.",
     test: "Test Connection",
     testResultOk: "Connected",
     testResultFail: "Connection Failed"

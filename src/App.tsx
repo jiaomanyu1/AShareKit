@@ -1029,11 +1029,6 @@ function App() {
                         : t("provider.test")}
                   </Button>
                 </div>
-                {provider === "baostock" ? (
-                  <div className="provider-rule-note">{t("provider.baostockRules")}</div>
-                ) : provider === "sina" ? (
-                  <div className="provider-rule-note">{t("provider.sinaRules")}</div>
-                ) : null}
               </div>
 
               <Suspense
