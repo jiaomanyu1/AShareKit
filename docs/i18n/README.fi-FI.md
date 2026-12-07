@@ -4,19 +4,12 @@
 
 Windows-työpöytätyökalu A-share-markkinan historiatietojen lataamiseen.
 
-AShareKit käyttää BaoStockia päivittäisten ja päivänsisäisten K-line-tietojen lataamiseen. Siinä on erilliset tehtävälokit, jatkaminen ja uudelleenyritys, seurantalistat, mukautetut päivämäärät ja CSV-vienti.
-
 **[Lataa uusin versio](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## Tärkeimmät ominaisuudet
 
-- BaoStock-tietolähde päivittäisillä sekä 5, 15, 30 ja 60 minuutin K-line-tiedoilla.
 - Erillinen loki jokaiselle tehtävälle sekä jatkaminen, epäonnistuneiden tietojen uudelleenyritys, uudelleennimeäminen ja poistaminen.
 - Seurantalistat, mukautetut päivämääräväli, UTF-8 BOM CSV-vienti ja 31 käyttöliittymäkieltä.
-
-## Tietolähteet
-
-BaoStock ja Sina Finance ovat toisistaan riippumattomia tietolähteitä. BaoStock tukee päivittäisiä K-line-tietoja sekä 5, 15, 30 ja 60 minuutin K-line-tietoja; Sina Finance tarjoaa tällä hetkellä vain päivittäisiä K-line-tietoja, pyynnöt sarjassa suorittaen ja nopeusrajoitukset huomioiden.
 
 ## Lisenssi ja ilmoitukset
 

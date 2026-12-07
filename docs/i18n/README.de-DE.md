@@ -4,19 +4,12 @@
 
 Ein Windows-Desktop-Tool zum Herunterladen historischer A-Aktien-Marktdaten.
 
-AShareKit lädt mit BaoStock tägliche und untertägige K-Linien-Daten herunter. Enthalten sind eigene Aufgabenprotokolle, Fortsetzen und erneutes Versuchen, Watchlists, benutzerdefinierte Daten und CSV-Export.
-
 **[Neueste Version herunterladen](https://github.com/jiaomanyu1/AShareKit/releases/latest/download/AShareKit-v0.2.0-win64-portable.zip)** | **[GitHub](https://github.com/jiaomanyu1/AShareKit)**
 
 ## Hauptfunktionen
 
-- BaoStock-Datenquelle mit täglichen sowie 5-, 15-, 30- und 60-Minuten-K-Linien.
 - Eigenes Protokoll für jede Aufgabe sowie Fortsetzen, Wiederholen fehlgeschlagener Daten, Umbenennen und Löschen.
 - Watchlists, benutzerdefinierte Datumsbereiche, CSV-Export mit UTF-8 BOM und 31 Oberflächensprachen.
-
-## Datenquellen
-
-BaoStock und Sina Finance sind unabhängige Datenquellen. BaoStock unterstützt tägliche sowie 5-, 15-, 30- und 60-Minuten-K-Linien; Sina Finance bietet derzeit nur tägliche K-Linien mit seriellen Anfragen und Behandlung von Ratenbegrenzungen.
 
 ## Lizenz und Hinweise
 
