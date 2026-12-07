@@ -1205,11 +1205,80 @@ class JsApi:
             return {"ok": True, "resumable": resume_available}
         return {"ok": True, "resumable": False}
 
+    @staticmethod
+    def _focus_explorer_window(folder_path):
+        """Bring the Explorer window for a folder to the foreground on Windows."""
+        if sys.platform != "win32":
+            return
+
+        import ctypes
+        from ctypes import wintypes
+
+        folder_name = Path(folder_path).name
+        if not folder_name:
+            return
+
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        enum_proc_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        user32.GetForegroundWindow.restype = wintypes.HWND
+        user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+        user32.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
+        user32.AttachThreadInput.restype = wintypes.BOOL
+        user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+        user32.SetForegroundWindow.restype = wintypes.BOOL
+        kernel32.GetCurrentThreadId.restype = wintypes.DWORD
+
+        def find_windows():
+            matches = []
+
+            @enum_proc_type
+            def enum_proc(hwnd, _lparam):
+                if not user32.IsWindowVisible(hwnd):
+                    return True
+                class_name = ctypes.create_unicode_buffer(64)
+                if not user32.GetClassNameW(hwnd, class_name, len(class_name)):
+                    return True
+                if class_name.value != "CabinetWClass":
+                    return True
+                title = ctypes.create_unicode_buffer(512)
+                if not user32.GetWindowTextW(hwnd, title, len(title)):
+                    return True
+                if title.value.startswith(folder_name):
+                    matches.append(int(hwnd))
+                return True
+
+            user32.EnumWindows(enum_proc, 0)
+            return matches
+
+        for _ in range(20):
+            windows = find_windows()
+            if windows:
+                hwnd = windows[-1]
+                user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+                foreground_thread = user32.GetWindowThreadProcessId(
+                    user32.GetForegroundWindow(), None
+                )
+                current_thread = kernel32.GetCurrentThreadId()
+                attached = False
+                if foreground_thread and foreground_thread != current_thread:
+                    attached = user32.AttachThreadInput(current_thread, foreground_thread, True)
+                try:
+                    if not user32.SetForegroundWindow(hwnd) and hasattr(user32, "SwitchToThisWindow"):
+                        user32.SwitchToThisWindow(hwnd, True)
+                finally:
+                    if attached:
+                        user32.AttachThreadInput(current_thread, foreground_thread, False)
+                return
+            time.sleep(0.05)
+
     def openDataDir(self, _payload=None):
         target = self._resolve_data_dir()
         Path(target).mkdir(parents=True, exist_ok=True)
         if sys.platform == "win32":
             os.startfile(target)
+            self._focus_explorer_window(target)
         return {"ok": True}
 
     def openFolder(self, folder_path=None):
@@ -1223,6 +1292,7 @@ class JsApi:
         Path(target).mkdir(parents=True, exist_ok=True)
         if sys.platform == "win32":
             os.startfile(target)
+            self._focus_explorer_window(target)
         return {"ok": True}
 
     def pickDataDir(self, _payload=None):
